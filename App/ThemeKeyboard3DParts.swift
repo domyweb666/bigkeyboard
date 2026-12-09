@@ -42,7 +42,7 @@ enum ThemeKeyboard3DParts {
     static let slots: [Keyboard3DSlot] = {
         let rowWidth = 11 + gap * 10
         var slots: [Keyboard3DSlot] = []
-        for (rowIndex, row) in ThemeKeyboardPreview.rows.enumerated() {
+        for (rowIndex, row) in PreviewKey.rows.enumerated() {
             let units = row.reduce(0) { $0 + $1.width }
             let gaps = gap * CGFloat(row.count - 1)
             let unit = units > 10 ? (rowWidth - gaps) / units : 1
@@ -144,9 +144,8 @@ enum ThemeKeyboard3DParts {
     /// 刪除、換行用系統圖示（跟平面預覽、真鍵盤一樣）
     private static func drawIcon(_ name: String, pointSize: CGFloat, in size: CGSize) {
         let config = UIImage.SymbolConfiguration(pointSize: pointSize)
-        let symbol = UIImage(systemName: name, withConfiguration: config)?
-            .withTintColor(.white, renderingMode: .alwaysOriginal)
-        guard let symbol else { return }
+        guard let plain = UIImage(systemName: name, withConfiguration: config) else { return }
+        let symbol = plain.withTintColor(.white, renderingMode: .alwaysOriginal)
         symbol.draw(at: CGPoint(x: (size.width - symbol.size.width) / 2, y: (size.height - symbol.size.height) / 2))
     }
 }

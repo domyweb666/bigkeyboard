@@ -205,6 +205,10 @@ final class ThemeKeyboard3DRig: NSObject {
     private static func labelMaterial() -> SCNMaterial {
         let material = SCNMaterial()
         material.lightingModel = .constant
+        // constant 算的是「ambient × 環境光 + diffuse」，ambient 預設又跟著 diffuse 走：
+        // 不拆開的話環境光（0.62）會再加一次，字比主題的字色亮六成
+        material.locksAmbientWithDiffuse = false
+        material.ambient.contents = UIColor.black
         material.blendMode = .alpha
         material.writesToDepthBuffer = false
         // 斜著看時貼圖會被壓扁，開多層取樣才不會閃、不會糊

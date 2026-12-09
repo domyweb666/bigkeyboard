@@ -73,7 +73,7 @@ extension ThemeKeyboard3DRig: SCNSceneRendererDelegate {
     }
 
     /// 手指離開這顆鍵：沉到底之後彈回來
-    func release(_ index: Int) {
+    func letUp(_ index: Int) {
         lock.lock()
         defer { lock.unlock() }
         motion.presses[index]?.held = false

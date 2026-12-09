@@ -12,17 +12,10 @@ struct PreviewKey {
     var width: CGFloat = 1
 }
 
-/// 主題頁的大預覽：整張注音鍵面照這款主題的配色、字體、圓角畫出來（只給人看，不能按）。
-/// 鍵位跟鍵盤擴充的 BopomofoLayout 一樣；那份在擴充裡，App 讀不到，所以這裡另外寫一份只有字的
-struct ThemeKeyboardPreview: View {
-    let theme: KeyboardTheme
-    let dark: Bool
-
-    private static let keyHeight: CGFloat = 34
-    private static let gap: CGFloat = 3
-    private static let rowGap: CGFloat = 5
-
-    /// 3D 預覽也照這一份排
+/// 鍵位表放在這裡、不放在 ThemeKeyboardPreview 裡：View 的成員算主執行緒的，
+/// 3D 預覽算鍵位時不在主執行緒的範圍內，讀不到
+extension PreviewKey {
+    /// 平面預覽和 3D 預覽都照這一份排
     static let rows: [[PreviewKey]] = [
         zhuyin("ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ"),
         zhuyin("ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ"),
@@ -39,10 +32,10 @@ struct ThemeKeyboardPreview: View {
     ]
 
     private static func zhuyin(_ symbols: String) -> [PreviewKey] {
-        symbols.map { PreviewKey(label: String($0), zone: zone(of: $0)) }
+        symbols.map { PreviewKey(label: String($0), zone: kind(of: $0)) }
     }
 
-    private static func zone(of symbol: Character) -> Character {
+    private static func kind(of symbol: Character) -> Character {
         if "ˇˋˊ˙".contains(symbol) {
             return "t"
         }
@@ -51,11 +44,22 @@ struct ThemeKeyboardPreview: View {
         }
         return "ㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ".contains(symbol) ? "f" : "k"
     }
+}
+
+/// 主題頁的大預覽：整張注音鍵面照這款主題的配色、字體、圓角畫出來（只給人看，不能按）。
+/// 鍵位跟鍵盤擴充的 BopomofoLayout 一樣；那份在擴充裡，App 讀不到，所以這裡另外寫一份只有字的
+struct ThemeKeyboardPreview: View {
+    let theme: KeyboardTheme
+    let dark: Bool
+
+    private static let keyHeight: CGFloat = 34
+    private static let gap: CGFloat = 3
+    private static let rowGap: CGFloat = 5
 
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: Self.rowGap) {
-                ForEach(Array(Self.rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(PreviewKey.rows.enumerated()), id: \.offset) { _, row in
                     HStack(spacing: Self.gap) {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, key in
                             cap(key)

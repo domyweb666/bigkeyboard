@@ -221,7 +221,7 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         guard let index = held.removeValue(forKey: touch) else { return }
         // 另一根手指還按著同一顆就先不彈
         guard !held.values.contains(index) else { return }
-        rig.release(index)
+        rig.letUp(index)
         wake()
         if lifted {
             KeySoundPreview.keyUp(bigKey: ThemeKeyboard3DParts.slots[index].isBigKey)
@@ -231,7 +231,7 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
     /// 還按著的鍵全部彈回（開始轉鍵盤、畫面被藏起來）
     private func dropPresses() {
         for index in Set(held.values) {
-            rig.release(index)
+            rig.letUp(index)
         }
         held = [:]
     }
