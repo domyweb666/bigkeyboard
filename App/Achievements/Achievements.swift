@@ -26,6 +26,8 @@ enum Achievements {
 
     /// 最後一次算出來的樣子，畫面都讀這一份
     private(set) static var latest = AchievementSnapshot()
+    /// 清除所有資料就加一：清除前就在讀的那一次，讀到的是清除前的字典，算完不寫
+    private static var clears = 0
 
     private nonisolated static var defaults: UserDefaults {
         .standard
@@ -39,8 +41,10 @@ enum Achievements {
         let progress = loadProgress()
         let start = startDate
         let counting = countingAnswer
+        let started = clears
         Task {
             let found = await read(progress: progress, start: start)
+            guard started == clears else { return }
             apply(found.facts, fullAccess: found.fullAccess, counting: counting)
         }
     }
@@ -167,6 +171,7 @@ enum Achievements {
     /// 清除所有資料：拿到的、看過的、App 自己記的動作、要不要數的回答都清掉；
     /// 「滿月」「週年」改從今天起算（不然一清完又馬上拿到）。不出任何提示
     static func clearAll() {
+        clears += 1
         defaults.removeObject(forKey: unlockedKey)
         defaults.removeObject(forKey: freshKey)
         defaults.removeObject(forKey: progressKey)

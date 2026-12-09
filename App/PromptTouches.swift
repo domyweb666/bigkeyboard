@@ -5,6 +5,7 @@ import UIKit
 /// 等的話點得快時，按下跟放開在手指離開之後才一起到，按鈕看起來沒反應
 /// （番茄帳 2026-11-25 模擬器量過，PromptTouches 照搬）。
 /// SwiftUI 沒有這個開關，只能往上找到捲動區自己關；外面還包著捲動區的（設定頁裡那一排橫的）一起關。
+/// 只找到這一頁為止（碰到畫面控制器的底層就停），分頁、導覽、彈出視窗那幾層的捲動不動。
 /// 一滑起來系統照樣取消按鈕的觸控。用在成就那一排和成就頁
 struct PromptTouches: UIViewRepresentable {
     func makeUIView(context _: Context) -> UIView {
@@ -19,6 +20,9 @@ struct PromptTouches: UIViewRepresentable {
             var parent = superview
             while let view = parent {
                 (view as? UIScrollView)?.delaysContentTouches = false
+                if view.next is UIViewController {
+                    break
+                }
                 parent = view.superview
             }
         }
