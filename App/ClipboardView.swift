@@ -168,6 +168,8 @@ struct ClipboardView: View {
         }
         Button {
             change { $0.togglePin(entry.id) }
+            // 「釘起來」那張貼紙：長按選單固定的當下就算，不用等回到前景
+            Achievements.check()
         } label: {
             Label(entry.pinned ? "取消固定" : "固定", systemImage: entry.pinned ? "pin.slash" : "pin")
         }
