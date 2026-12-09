@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>豆鍵 徽章長相比較</title>
+<style>
+:root{--page:#ECECEF;--ink:#1D1D1F;--sub:#66666D;--card:#FFFFFF;--tile:#F5F5F7;--line:#E2E2E6;--t2:#77777E;
+  --lock-top:#EDEDF0;--lock-skirt:#D5D5DB;--lock-ink:#B4B4BC;--accent:#4F6B57}
+@media (prefers-color-scheme:dark){:root{--page:#0C0C0E;--ink:#F5F5F7;--sub:#A1A1A8;--card:#1C1C1E;--tile:#252528;--line:#38383A;--t2:#8E8E96;
+  --lock-top:#3A3A3E;--lock-skirt:#262629;--lock-ink:#5C5C63;--accent:#9DC2A5}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--page);color:var(--ink);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+header{max-width:1180px;margin:0 auto;padding:28px 20px 6px}
+h1{margin:0 0 8px;font-size:26px;font-weight:800}
+header p{margin:0;color:var(--sub);font-size:16px;line-height:1.6;max-width:44em}
+main{max-width:1180px;margin:0 auto;padding:18px 20px 60px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+@media (max-width:1020px){main{grid-template-columns:1fr;max-width:420px}}
+section h2{margin:0 0 4px;font-size:21px;font-weight:800;display:flex;align-items:baseline;gap:10px}
+section h2 i{font-style:normal;font-size:14px;font-weight:700;color:var(--page);background:var(--ink);border-radius:8px;padding:2px 9px}
+section>p{margin:0 0 12px;color:var(--sub);font-size:15px;line-height:1.55;min-height:3.1em}
+.phone{border-radius:34px;padding:18px 14px 16px;background:var(--card);box-shadow:0 1px 0 rgba(0,0,0,.04),0 12px 30px rgba(0,0,0,.08);overflow:hidden}
+.count{display:flex;align-items:baseline;gap:8px;padding:2px 6px 12px}
+.count b{font-size:44px;font-weight:800;line-height:1}
+.count span{font-size:19px;color:var(--t2);font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border-radius:22px;background:var(--tile);padding:14px 10px 14px;text-align:center;border:0;font:inherit;color:inherit;display:block;width:100%}
+.tile svg{width:104px;height:104px;display:block;margin:0 auto 6px;overflow:visible}
+.tile b{display:block;font-size:19px;font-weight:700;line-height:1.3}
+.tile span{display:block;font-size:14.5px;line-height:1.4;color:var(--t2);margin-top:3px}
+.tile.locked b{color:var(--t2)}
+.detail{margin-top:12px;border-radius:26px;padding:16px 12px 16px;text-align:center;position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.pill{display:inline-block;font-size:13.5px;font-weight:700;border-radius:999px;padding:4px 12px;letter-spacing:.02em}
+.detail h3{margin:8px 0 2px;font-size:25px;font-weight:800}
+.detail .cond{font-size:15.5px;margin:0 0 4px}
+.stage{height:250px;display:grid;place-items:center;perspective:700px;cursor:grab}
+.hint{font-size:13.5px;margin:0}
+ul.notes{margin:12px 4px 0;padding:0;list-style:none;font-size:15px;line-height:1.6;color:var(--sub)}
+ul.notes li{padding-left:1.1em;position:relative}
+ul.notes li::before{content:"";position:absolute;left:.2em;top:.72em;width:5px;height:5px;border-radius:50%;background:var(--t2)}
+.pick{margin-top:12px;width:100%;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:16px;padding:13px;background:var(--accent);color:#fff;cursor:pointer}
+@media (prefers-color-scheme:dark){.pick{color:#12251A}}
+
+/* A 圖示鍵帽 */
+.a .detail{background:linear-gradient(180deg,var(--tile),transparent)}
+.a .pill{background:var(--card);color:var(--sub);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.a .cond,.a .hint{color:var(--sub)}
+.capbig{width:200px;height:214px;position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,10deg)) rotateY(var(--ry,-12deg));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.capbig.drag{transition:none}
+.capbig>*{position:absolute;left:0;width:200px;height:184px;border-radius:48px}
+.capbig .shadow{top:44px;background:rgba(0,0,0,.28);filter:blur(18px);transform:translateZ(-30px) scale(.92)}
+.capbig .skirt{top:30px;background:#A82231}
+.capbig .top{top:0;background:#EE5058;transform:translateZ(22px);transition:transform .09s ease-out;overflow:hidden}
+.capbig .top::before{content:"";position:absolute;inset:14px 14px 18px;border-radius:36px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,0) 70%)}
+.capbig .top::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%);transform:translateX(var(--gx,-30%))}
+.capbig .sym{top:0;transform:translateZ(40px);transition:transform .09s ease-out;display:grid;place-items:center;border-radius:0}
+.capbig .sym svg{width:130px;height:130px;overflow:visible}
+.capbig.down .top{transform:translateZ(22px) translateY(20px)}
+.capbig.down .sym{transform:translateZ(40px) translateY(20px)}
+
+/* B 豆子貼紙 */
+.b .phone{background:linear-gradient(180deg,#0F4A36,#062A20);color:#F8EAD2}
+.b .count span{color:rgba(248,234,210,.6)}
+.b .tile{background:rgba(255,255,255,.06)}
+.b .tile span{color:rgba(248,234,210,.62)}
+.b .tile.locked b{color:rgba(248,234,210,.55)}
+.b .detail{background:rgba(0,0,0,.22)}
+.b .pill{background:transparent;color:#F3C969;box-shadow:inset 0 0 0 1.5px #F3C969}
+.b .cond,.b .hint{color:rgba(248,234,210,.62)}
+.stk{width:210px;height:210px;position:relative;transform:rotateX(var(--rx,8deg)) rotateY(var(--ry,-14deg)) rotate(-6deg);transition:transform .5s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 14px 14px rgba(0,0,0,.4))}
+.stk.drag{transition:none}
+.stk svg{width:210px;height:210px;overflow:visible;display:block}
+.stk .glare{position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.7) 50%,transparent 60%);background-size:300% 100%;background-position:var(--gp,80%) 0;mix-blend-mode:soft-light;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+
+/* C 紀念章 */
+.c .phone{background:#F4EEE1;color:#2B2622;background-image:radial-gradient(rgba(60,40,20,.13) 1px,transparent 1.2px);background-size:14px 14px}
+.c .count span{color:#8C8274}
+.c .tile{background:rgba(255,253,247,.78);box-shadow:inset 0 0 0 1px rgba(60,40,20,.08)}
+.c .tile span{color:#8C8274}
+.c .tile.locked b{color:#8C8274}
+.c .tile svg{mix-blend-mode:multiply}
+.c .detail{background:rgba(255,253,247,.78);box-shadow:inset 0 0 0 1px rgba(60,40,20,.08)}
+.c .pill{background:transparent;color:#8C8274;box-shadow:inset 0 0 0 1.5px #C9BFAE}
+.c .cond,.c .hint{color:#8C8274}
+.c .stage{cursor:pointer}
+.stamp svg{width:216px;height:216px;overflow:visible;mix-blend-mode:multiply;transform:rotate(-8deg)}
+.stamp.hit svg{animation:hit .42s cubic-bezier(.2,.9,.3,1)}
+@keyframes hit{0%{transform:rotate(-2deg) scale(1.5);opacity:0}55%{transform:rotate(-8deg) scale(.96);opacity:1}100%{transform:rotate(-8deg) scale(1)}}
+@media (prefers-reduced-motion:reduce){.capbig,.stk{transition:none}.stamp.hit svg{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- 圖案都畫在 -50～50 的格子裡，三個顏色：--c1 深、--c2 配、--c3 主體 -->
+    <symbol id="s-bean" viewBox="-50 -50 100 100" overflow="visible">
+      <g transform="translate(0 4) rotate(-14) scale(.17)">
+        <path d="M-240 -20 C-240 -150 -90 -170 0 -120 C90 -170 240 -150 240 -10 C240 120 120 160 60 110 C30 85 -30 85 -60 110 C-120 160 -240 110 -240 -20 Z" fill="var(--c3)"/>
+        <rect x="-95" y="-70" width="190" height="56" rx="28" fill="var(--c1)"/>
+      </g>
+    </symbol>
+    <symbol id="s-bowl" viewBox="-50 -50 100 100" overflow="visible">
+      <ellipse cx="-15" cy="-17" rx="10" ry="7" transform="rotate(-24 -15 -17)" fill="var(--c2)"/>
+      <ellipse cx="5" cy="-24" rx="10" ry="7" transform="rotate(12 5 -24)" fill="var(--c2)"/>
+      <ellipse cx="19" cy="-13" rx="10" ry="7" transform="rotate(-10 19 -13)" fill="var(--c2)"/>
+      <path d="M-36 -6 H36 C36 20 20 31 0 31 C-20 31 -36 20 -36 -6 Z" fill="var(--c3)"/>
+      <rect x="-39" y="-10" width="78" height="8" rx="4" fill="var(--c1)"/>
+      <rect x="-13" y="29" width="26" height="7" rx="3" fill="var(--c1)"/>
+    </symbol>
+    <symbol id="s-book" viewBox="-50 -50 100 100" overflow="visible">
+      <rect x="-27" y="-35" width="56" height="70" rx="7" fill="var(--c3)"/>
+      <path d="M-27 -28 a7 7 0 0 1 7 -7 h4 v70 h-4 a7 7 0 0 1 -7 -7 Z" fill="var(--c1)"/>
+      <rect x="-9" y="-24" width="30" height="34" rx="5" fill="var(--c2)"/>
+      <text x="6" y="4" font-size="25" font-weight="800" text-anchor="middle" fill="var(--c1)" font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">ㄅ</text>
+      <rect x="-9" y="18" width="30" height="5" rx="2.5" fill="var(--c1)" opacity=".5"/>
+    </symbol>
+    <symbol id="s-moon" viewBox="-50 -50 100 100" overflow="visible">
+      <circle r="33" fill="var(--c3)"/>
+      <circle cx="-12" cy="-10" r="8" fill="var(--c2)"/>
+      <circle cx="13" cy="5" r="6" fill="var(--c2)"/>
+      <circle cx="-5" cy="16" r="4.5" fill="var(--c2)"/>
+      <circle cx="11" cy="-17" r="3.5" fill="var(--c2)"/>
+    </symbol>
+    <symbol id="s-sack" viewBox="-50 -50 100 100" overflow="visible">
+      <path d="M-19 -36 Q0 -28 19 -36 L12 -17 H-12 Z" fill="var(--c3)"/>
+      <path d="M-22 -14 C-40 8 -36 35 0 35 C36 35 40 8 22 -14 Z" fill="var(--c3)"/>
+      <rect x="-15" y="-20" width="30" height="7" rx="3.5" fill="var(--c1)"/>
+      <ellipse cx="0" cy="12" rx="11" ry="7.5" transform="rotate(-20 0 12)" fill="var(--c2)"/>
+    </symbol>
+    <symbol id="s-q" viewBox="-50 -50 100 100" overflow="visible">
+      <text x="0" y="19" font-size="58" font-weight="800" text-anchor="middle" fill="var(--c1)" font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">?</text>
+    </symbol>
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" result="d"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3.2 0 0 0 -.62" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".35"/>
+    </filter>
+    <path id="arc-top" d="M-33 0 A33 33 0 0 1 33 0"/>
+    <path id="arc-bot" d="M-40 0 A40 40 0 0 0 40 0"/>
+  </defs>
+</svg>
+
+<header>
+  <h1>成就徽章要長哪一種</h1>
+  <p>上一版每顆都是同一塊綠色梯形加一個黑字，沒拿到的是一坨黑，看起來像麻將。這頁把同樣六顆成就畫成三種長相，最下面那顆大的可以拖、可以按。挑一種，我再把整份原型照它重做。</p>
+</header>
+
+<main>
+  <section class="a">
+    <h2><i>A</i>圖示鍵帽</h2>
+    <p>照 App 圖示那顆紅鍵帽的畫法：正面看、兩層色塊。每顆一個配色、一個小圖。</p>
+    <div class="phone">
+      <div class="count"><b>4</b><span>／6 顆</span></div>
+      <div class="grid" id="ga"></div>
+      <div class="detail" id="da">
+        <span class="pill">2026/11/03 拿到</span>
+        <h3>第一顆豆</h3>
+        <p class="cond">用豆鍵打出第一個字。</p>
+        <div class="stage"><div class="capbig" id="capbig">
+          <div class="shadow"></div><div class="skirt"></div><div class="top"></div>
+          <div class="sym"><svg viewBox="-50 -50 100 100" style="--c1:#A82231;--c2:#F8EAD2;--c3:#F8EAD2"><use href="#s-bean" x="-50" y="-50" width="100" height="100"/></svg></div>
+        </div></div>
+        <p class="hint">拖著轉；按下去會沉</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>跟 App 圖示、主題頁的鍵盤是同一套東西。</li>
+      <li>全部用 SwiftUI 的形狀畫，不用另外的圖檔。</li>
+      <li>沒拿到的是一顆還沒印字的空白鍵帽。</li>
+      <li>29 顆的小圖我來畫，每顆是簡單的兩三色圖案。</li>
+    </ul>
+    <button class="pick" data-pick="A 圖示鍵帽">選 A</button>
+  </section>
+
+  <section class="b">
+    <h2><i>B</i>豆子貼紙</h2>
+    <p>最接近你給的影片：深色底、白邊貼紙，每張形狀不一樣。</p>
+    <div class="phone">
+      <div class="count"><b>4</b><span>／6 張</span></div>
+      <div class="grid" id="gb"></div>
+      <div class="detail" id="db">
+        <span class="pill">2026/11/03 拿到</span>
+        <h3>第一顆豆</h3>
+        <p class="cond">用豆鍵打出第一個字。</p>
+        <div class="stage"><div class="stk" id="stk"></div></div>
+        <p class="hint">拖著轉，反光會跟著走</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>好不好看全看插畫。這裡的圖是我用簡單形狀示意的，離影片那種手繪還有一段。</li>
+      <li>要做到影片那個水準，29 張得另外生圖或請人畫，再一張張去背。</li>
+      <li>成就頁是深色的，跟 App 其他頁的淺色底不一樣。</li>
+    </ul>
+    <button class="pick" data-pick="B 豆子貼紙">選 B</button>
+  </section>
+
+  <section class="c">
+    <h2><i>C</i>紀念章</h2>
+    <p>集章本：拿到一顆就蓋一個章，一個顏色的印泥，日期蓋在章裡。</p>
+    <div class="phone">
+      <div class="count"><b>4</b><span>／6 個章</span></div>
+      <div class="grid" id="gc"></div>
+      <div class="detail" id="dc">
+        <span class="pill">2026/11/03 蓋的</span>
+        <h3>第一顆豆</h3>
+        <p class="cond">用豆鍵打出第一個字。</p>
+        <div class="stage"><div class="stamp" id="stamp"></div></div>
+        <p class="hint">點一下，再蓋一次</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>設計檔把成就定位成紀念品，集章本最貼這個意思。</li>
+      <li>全部向量畫，不用圖檔；拿到的那一下是「蓋下去」。</li>
+      <li>不是立體的，不能拿在手上轉。</li>
+    </ul>
+    <button class="pick" data-pick="C 紀念章">選 C</button>
+  </section>
+</main>
+
+<script>
+const FONT="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif";
+const B=[
+ {name:"第一顆豆",cond:"用豆鍵打出第一個字。",sym:"bean",date:"2026.11.03",
+  cap:["#EE5058","#A82231","#A82231","#F8EAD2","#F8EAD2"],stk:["#A82231","#F8EAD2","#F8EAD2"],ink:"#B8322A",rot:-6},
+ {name:"一碗豆",cond:"用豆鍵打了 1,000 個字。",sym:"bowl",date:"2026.11.09",
+  cap:["#B9D7A0","#7FA868","#35602A","#4E8A3C","#F8FBEF"],stk:["#A82231","#9BCB7A","#EE5058"],ink:"#2F6B45",rot:5},
+ {name:"小字典",cond:"豆鍵自己學會了 100 個你的詞。",sym:"book",date:"2026.11.12",
+  cap:["#F3E6CF","#CDB48A","#6A5132","#FFFDF7","#E0B25B"],stk:["#2D2F7A","#FFFFFF","#B7C6F7"],ink:"#2F3E8F",rot:-4},
+ {name:"滿月",cond:"第一次打開豆鍵，到今天滿 30 天。",sym:"moon",date:"2026.12.02",
+  cap:["#B7C6F7","#7F86D6","#2D2F7A","#E4D58C","#FFF3B8"],stk:["#B9902E","#EFCB62","#FBE9A7"],ink:"#7A4A22",rot:4},
+ {name:"一袋豆",cond:"用豆鍵打了 10,000 個字。",sym:"sack",progress:39},
+ {name:"？？？",cond:"自己想辦法。",sym:"q",secret:true}
+];
+const use=(s,style)=>`<g style="${style}"><use href="#s-${s}" x="-50" y="-50" width="100" height="100"/></g>`;
+const ring=(p,track,ink,txt)=>{const c=2*Math.PI*17;return `<circle r="17" fill="none" stroke="${track}" stroke-width="5"/>
+ <circle r="17" fill="none" stroke="${ink}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90)"/>
+ <text y="4.5" font-size="11.5" font-weight="800" text-anchor="middle" fill="${txt}" font-family="${FONT}">${p}%</text>`};
+
+/* A：兩層圓角方塊，上層是鍵面 */
+function capSVG(b){
+  const lock=!b.cap, [top,skirt,c1,c2,c3]=b.cap||["var(--lock-top)","var(--lock-skirt)","var(--lock-ink)","var(--lock-ink)","var(--lock-ink)"];
+  let inner="";
+  if(b.progress) inner=`<g transform="translate(0 -7)">${ring(b.progress,"var(--lock-skirt)","var(--accent)","var(--t2)")}</g>`;
+  else if(b.secret) inner=`<g transform="translate(0 -7) scale(.62)">${use("q","--c1:var(--lock-ink)")}</g>`;
+  else inner=`<g transform="translate(0 -7) scale(.64)">${use(b.sym,`--c1:${c1};--c2:${c2};--c3:${c3}`)}</g>`;
+  return `<svg viewBox="-52 -52 104 104">
+    <ellipse cx="0" cy="45" rx="34" ry="5" fill="#000" opacity="${lock?.06:.14}"/>
+    <rect x="-44" y="-33" width="88" height="80" rx="21" fill="${skirt}"/>
+    <rect x="-44" y="-47" width="88" height="80" rx="21" fill="${top}"/>
+    ${lock?"":`<rect x="-37" y="-41" width="74" height="64" rx="16" fill="#fff" opacity=".13"/>`}
+    ${inner}</svg>`;
+}
+/* B：圖案外面包一圈白邊 */
+function stkArt(b,big){
+  const [c1,c2,c3]=b.stk, s=big?.92:.86;
+  return `<g transform="rotate(${big?0:b.rot}) scale(${s})">
+    <g filter="url(#soft)" stroke="#fff" stroke-width="13" stroke-linejoin="round" stroke-linecap="round">${use(b.sym,"--c1:#fff;--c2:#fff;--c3:#fff")}</g>
+    ${use(b.sym,`--c1:${c1};--c2:${c2};--c3:${c3}`)}</g>`;
+}
+function stkSVG(b){
+  if(b.stk) return `<svg viewBox="-52 -52 104 104">${stkArt(b)}</svg>`;
+  const g="rgba(255,255,255,.13)";
+  const sil=`<g transform="scale(.86)" stroke="${g}" stroke-width="13" stroke-linejoin="round">${use(b.secret?"sack":b.sym,`--c1:${g};--c2:${g};--c3:${g}`)}</g>`;
+  const mid=b.secret?`<g transform="scale(.5)">${use("q","--c1:rgba(248,234,210,.55)")}</g>`:ring(b.progress,"rgba(255,255,255,.16)","#F3C969","#F8EAD2");
+  return `<svg viewBox="-52 -52 104 104"><g opacity="${b.secret?.55:1}">${sil}</g>${mid}</svg>`;
+}
+/* C：單色印章，日期在章裡 */
+function stampArt(b){
+  const k=b.ink;
+  return `<g filter="url(#ink)">
+    <circle r="47" fill="none" stroke="${k}" stroke-width="3.2"/>
+    <circle r="42.5" fill="none" stroke="${k}" stroke-width="1"/>
+    <text font-size="8.6" font-weight="800" fill="${k}" letter-spacing="3" font-family="${FONT}"><textPath href="#arc-top" startOffset="50%" text-anchor="middle">豆鍵・${b.name}</textPath></text>
+    <text font-size="7.2" font-weight="700" fill="${k}" letter-spacing="1.6" font-family="${FONT}"><textPath href="#arc-bot" startOffset="50%" text-anchor="middle">${b.date}</textPath></text>
+    <g transform="translate(0 1) scale(.5)">${use(b.sym,`--c1:#F4EEE1;--c2:#F4EEE1;--c3:${k}`)}</g>
+    <circle cx="-38.5" cy="4" r="1.5" fill="${k}"/><circle cx="38.5" cy="4" r="1.5" fill="${k}"/></g>`;
+}
+function stampSVG(b){
+  if(b.ink) return `<svg viewBox="-52 -52 104 104"><g transform="rotate(${b.rot*1.6})">${stampArt(b)}</g></svg>`;
+  const g="#B9AF9E";
+  const mid=b.secret?`<g transform="scale(.5)">${use("q",`--c1:${g}`)}</g>`:ring(b.progress,"#E2D9C8","#2F6B45","#8C8274");
+  return `<svg viewBox="-52 -52 104 104"><circle r="46" fill="none" stroke="${g}" stroke-width="1.6" stroke-dasharray="2 5.2" stroke-linecap="round"/>${mid}</svg>`;
+}
+function fill(id,draw){
+  document.getElementById(id).innerHTML=B.map(b=>`<div class="tile${b.date?"":" locked"}">${draw(b)}<b>${b.name}</b><span>${b.cond}</span></div>`).join("");
+}
+fill("ga",capSVG); fill("gb",stkSVG); fill("gc",stampSVG);
+
+/* 大貼紙：反光只落在貼紙的形狀裡 */
+const stk=document.getElementById("stk");
+const stkBig=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -52 104 104">${stkArt(B[0],true)}</svg>`;
+stk.innerHTML=stkBig+`<div class="glare"></div>`;
+const maskSVG=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='-52 -52 104 104'><g transform='translate(0 4) rotate(-14) scale(.1564)' stroke='black' stroke-width='83' stroke-linejoin='round'><path d='M-240 -20 C-240 -150 -90 -170 0 -120 C90 -170 240 -150 240 -10 C240 120 120 160 60 110 C30 85 -30 85 -60 110 C-120 160 -240 110 -240 -20 Z'/></g></svg>`;
+stk.querySelector(".glare").style.setProperty("--m",`url("data:image/svg+xml,${encodeURIComponent(maskSVG)}")`);
+
+/* 大印章 */
+const stamp=document.getElementById("stamp");
+stamp.innerHTML=`<svg viewBox="-52 -52 104 104">${stampArt(B[0])}</svg>`;
+document.querySelector("#dc .stage").addEventListener("click",()=>{stamp.classList.remove("hit");void stamp.offsetWidth;stamp.classList.add("hit")});
+
+/* 拖著轉：A 的鍵帽、B 的貼紙 */
+function tilt(stage,el,opt){
+  let on=false,sx=0,sy=0,moved=0;
+  stage.addEventListener("pointerdown",e=>{on=true;moved=0;sx=e.clientX;sy=e.clientY;el.classList.add("drag");stage.setPointerCapture(e.pointerId);opt.down&&opt.down()});
+  stage.addEventListener("pointermove",e=>{if(!on)return;const dx=e.clientX-sx,dy=e.clientY-sy;moved=Math.abs(dx)+Math.abs(dy);
+    const ry=Math.max(-opt.max,Math.min(opt.max,dx*.25)),rx=Math.max(-opt.max,Math.min(opt.max,-dy*.25));
+    el.style.setProperty("--ry",ry+"deg");el.style.setProperty("--rx",rx+"deg");
+    el.style.setProperty("--gx",(ry/opt.max*38)+"%");el.style.setProperty("--gp",(50-ry/opt.max*45)+"%");
+    if(moved>8&&opt.up)opt.up()});
+  const end=()=>{if(!on)return;on=false;el.classList.remove("drag");["--ry","--rx","--gx","--gp"].forEach(p=>el.style.removeProperty(p));opt.up&&opt.up()};
+  stage.addEventListener("pointerup",end);stage.addEventListener("pointercancel",end);
+}
+const cap=document.getElementById("capbig");
+tilt(document.querySelector("#da .stage"),cap,{max:26,down:()=>cap.classList.add("down"),up:()=>cap.classList.remove("down")});
+tilt(document.querySelector("#db .stage"),stk,{max:30});
+
+document.querySelectorAll(".pick").forEach(b=>b.addEventListener("click",()=>{
+  if(typeof sendPrompt==="function")sendPrompt("徽章長相選 "+b.dataset.pick);
+  b.textContent="記下了："+b.dataset.pick+"（回我這個代號）";
+}));
+</script>
+</body>
+</html>
