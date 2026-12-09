@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// 字典頁：自動學到的詞和手動加的詞，可篩選、搜尋、左滑刪除，右下角＋加詞
+/// 字典頁：自動學到的詞和手動加的詞，可篩選、搜尋，依時間分組；點詞看詳細，左滑刪除，標題右邊＋加詞
 struct DictionaryView: View {
     enum Filter: CaseIterable {
         case all
@@ -10,7 +10,7 @@ struct DictionaryView: View {
 
         var title: String {
             switch self {
-            case .all: "所有"
+            case .all: "全部"
             case .auto: "自動"
             case .manual: "手動"
             }
@@ -40,20 +40,20 @@ struct DictionaryView: View {
     /// 這次加詞視窗是按「加入」收起的（不是取消）
     @State private var justAdded = false
     @State private var saveFailed = false
+    /// 點開詳細的那個詞
+    @State private var selected: UserDictionary.Word?
 
     var body: some View {
         list
-            .overlay(alignment: .bottomTrailing) {
-                DomyAddButton(label: "加詞") {
-                    adding = true
-                }
-                .padding(.trailing, Metric.screenMargin)
-                .padding(.bottom, DomyTabBar.clearance)
-            }
             .sheet(isPresented: $adding, onDismiss: afterAdding) {
                 AddWordView { text, reading in
                     change { $0.addManual(text, reading: reading) }
                     justAdded = true
+                }
+            }
+            .sheet(item: $selected) { word in
+                WordDetailSheet(word: word) {
+                    change { $0.remove(word) }
                 }
             }
             .alert("字典存不進去", isPresented: $saveFailed) {
@@ -95,12 +95,16 @@ struct DictionaryView: View {
         requestReview()
     }
 
-    /// 上半段（標題、搜尋、狀態、篩選）是透明底的列，下半段的詞是一張白卡；左滑刪除要 List 才有
+    /// 上半段（標題、搜尋、狀態、篩選）是透明底的列；下面每組是一列透明底的小標＋一段白卡的詞。左滑刪除要 List 才有
     private var list: some View {
-        let shown = shown
+        let groups = groups
         return List {
             Section {
-                DomyTitle("字典")
+                DomyTitle("字典") {
+                    DomyHeaderButton(icon: "plus", label: "加詞", kind: .primary) {
+                        adding = true
+                    }
+                }
                 DomySearchField(prompt: "搜尋字詞或注音", text: $search)
                 statusRow
                 filterRow
@@ -108,88 +112,77 @@ struct DictionaryView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: Gap.s2, leading: 0, bottom: Gap.s2, trailing: 0))
-            Section {
-                if shown.isEmpty {
+            if groups.isEmpty {
+                Section {
                     emptyRow
                 }
-                ForEach(shown) { word in
-                    WordRow(word: word)
-                        .swipeActions {
-                            Button("刪除", role: .destructive) {
-                                change { $0.remove(word) }
-                            }
-                        }
-                }
-                .listRowBackground(Ink.surface)
-                .listRowSeparatorTint(Ink.separator)
+            }
+            ForEach(groups) { group in
+                section(group)
             }
         }
         .listStyle(.insetGrouped)
         .listSectionSpacing(Gap.s2)
+        // 小標那列只有一行小字，不要被撐到系統預設的 44 高
+        .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .background(Brand.theme.canvas)
         .tabBarClearance()
     }
 
-    /// 鍵盤寫過資料：顯示「自動學習中」；還沒：教你開完全取用
+    /// 鍵盤寫過資料：顯示「自動學習中」和詞數；還沒：教你讓豆鍵開始工作
     @ViewBuilder private var statusRow: some View {
         if let seen = keyboardSeen {
-            HStack(spacing: Gap.s2) {
-                Circle()
-                    .fill(Brand.theme.accent)
-                    .frame(width: Gap.s2, height: Gap.s2)
-                Text("**自動學習中**・\(seen.formatted(.relative(presentation: .named)))更新")
-                    .font(Typo.subheadline.font)
-                    .foregroundStyle(Brand.theme.strong)
-                Spacer(minLength: Gap.s2)
-                Text("\(file.words.count) 個詞")
-                    .font(Typo.footnote.font)
-                    .foregroundStyle(Ink.textSecondary)
-            }
-            .padding(.horizontal, Gap.s4)
-            .padding(.vertical, Gap.s3)
-            .background(Brand.theme.tint, in: RoundedRectangle(cornerRadius: Corner.lg))
-            .overlay {
-                RoundedRectangle(cornerRadius: Corner.lg)
-                    .stroke(Brand.theme.soft, lineWidth: Metric.hairline)
-            }
+            LearningStatusCard(seen: seen, wordCount: file.words.count)
         } else {
             FullAccessCard()
         }
     }
 
-    private var filterRow: some View {
-        HStack(spacing: Gap.s1 / 2) {
-            ForEach(Filter.allCases, id: \.self) { item in
-                Button {
-                    filter = item
-                } label: {
-                    pill(item)
-                }
-                .buttonStyle(.plain)
-            }
+    /// 一組：小標自己一段（透明底），下面的詞才是一張上下都圓角的白卡
+    @ViewBuilder private func section(_ group: WordGroup) -> some View {
+        Section {
+            Text(group.period.title)
+                .font(Typo.footnote.font.weight(.semibold))
+                .foregroundStyle(Ink.textSecondary)
+                .accessibilityAddTraits(.isHeader)
         }
-        .padding(Gap.s1)
-        .background(Ink.surfaceMuted, in: Capsule())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: Gap.s3, leading: Gap.s4, bottom: 0, trailing: Gap.s4))
+        Section {
+            ForEach(group.words) { word in
+                Button {
+                    selected = word
+                } label: {
+                    WordRow(word: word)
+                }
+                .swipeActions {
+                    Button("刪除", role: .destructive) {
+                        change { $0.remove(word) }
+                    }
+                }
+            }
+            .listRowBackground(Ink.surface)
+            .listRowSeparatorTint(Ink.separator)
+            .listRowInsets(EdgeInsets(top: Gap.s3, leading: Gap.s4, bottom: Gap.s3, trailing: Gap.s4))
+        }
     }
 
-    private func pill(_ item: Filter) -> some View {
-        let selected = filter == item
-        return HStack(spacing: Gap.s1) {
-            if let icon = item.icon {
-                Image(systemName: icon)
-                    .imageScale(.small)
-                    .foregroundStyle(item == .auto ? Brand.theme.accent : Ink.textSecondary)
+    private var filterRow: some View {
+        DomySegmented {
+            ForEach(Filter.allCases, id: \.self) { item in
+                DomyFilterChip(
+                    title: item.title,
+                    icon: item.icon,
+                    iconTint: item == .auto ? Brand.theme.accent : nil,
+                    selected: filter == item,
+                    inSegment: true
+                ) {
+                    filter = item
+                }
             }
-            Text(item.title)
         }
-        .font(Typo.subheadline.font.weight(selected ? .semibold : .regular))
-        .foregroundStyle(selected ? Ink.textPrimary : Ink.textSecondary)
-        .frame(maxWidth: .infinity, minHeight: Metric.buttonCompact)
-        .background(selected ? Ink.surface : Color.clear, in: Capsule())
-        .shadow(color: Ink.shadow.opacity(selected ? 0.1 : 0), radius: 3, y: 1)
-        .contentShape(Capsule())
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var emptyRow: some View {
@@ -215,8 +208,17 @@ struct DictionaryView: View {
         }
     }
 
+    /// 要顯示的詞照時間分組（搜尋時也一樣），每組裡還是新的在上面；沒有詞的組不出現
+    private var groups: [WordGroup] {
+        let byPeriod = Dictionary(grouping: shown) { WordPeriod.of($0.updated) }
+        return WordPeriod.allCases.compactMap { period in
+            guard let words = byPeriod[period] else { return nil }
+            return WordGroup(period: period, words: words)
+        }
+    }
+
     private static let emptyHint = "你在鍵盤上一個字一個字選出來的詞，豆鍵會記下來，"
-        + "下次直接排在候選第一個。也可以按右下角的＋自己加。"
+        + "下次直接排在候選第一個。也可以按右上角的＋自己加。"
 
     /// 畫面先照改好的樣子換掉（左滑刪詞馬上消失），讀檔、寫檔、同步排到背景
     private func change(_ edit: @escaping (inout UserDictionary.File) -> Void) {
@@ -275,27 +277,69 @@ struct DictionaryView: View {
     }
 }
 
-/// 字典裡的一列：字、注音、來源
+/// 字典裡的一列：詞在左（手動加的掛「手動」），注音鍵帽同一行靠右；放不下時鍵帽換到下一行靠右
 private struct WordRow: View {
     let word: UserDictionary.Word
 
     var body: some View {
-        HStack(spacing: Gap.s3) {
-            VStack(alignment: .leading, spacing: Gap.s1 / 2) {
-                Text(word.text)
-                    .font(Typo.title3.font.weight(.medium))
-                    .foregroundStyle(Ink.textPrimary)
-                Text(word.displayReading)
-                    .font(Typo.footnote.font)
-                    .foregroundStyle(Ink.textSecondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Gap.s3) {
+                title
+                Spacer(minLength: 0)
+                ZhuyinKeycaps(reading: word.reading)
             }
-            Spacer()
-            if word.source == .auto {
-                DomyPill(text: "自動", icon: "sparkle")
-            } else {
-                DomyPill(text: "手動", icon: "pencil", tone: .muted)
+            VStack(alignment: .trailing, spacing: Gap.s1 + Gap.s1 / 2) {
+                title
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ZhuyinKeycaps(reading: word.reading)
             }
         }
-        .padding(.vertical, Gap.s1 + Gap.s1 / 2)
+    }
+
+    private var title: some View {
+        HStack(spacing: Gap.s2) {
+            Text(word.text)
+                .font(Typo.title3.font.weight(.medium))
+                .foregroundStyle(Ink.textPrimary)
+            if word.source == .manual {
+                DomyPill(text: "手動", tone: .muted)
+            }
+        }
+    }
+}
+
+/// 字典列表的時間分組，照詞的 updated 分
+private enum WordPeriod: CaseIterable {
+    case today
+    case week
+    case earlier
+
+    var title: String {
+        switch self {
+        case .today: "今天"
+        case .week: "這週"
+        case .earlier: "更早"
+        }
+    }
+
+    static func of(_ date: Date) -> WordPeriod {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return .today
+        }
+        if calendar.isDate(date, equalTo: .now, toGranularity: .weekOfYear) {
+            return .week
+        }
+        return .earlier
+    }
+}
+
+/// 一組：小標＋一張白卡的詞
+private struct WordGroup: Identifiable {
+    let period: WordPeriod
+    let words: [UserDictionary.Word]
+
+    var id: WordPeriod {
+        period
     }
 }

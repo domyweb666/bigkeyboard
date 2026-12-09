@@ -26,6 +26,12 @@ extension View {
         shadow(color: Ink.shadow.opacity(level.opacity), radius: level.radius, y: level.y)
     }
 
+    /// Domy 的 sheet：上方圓角 28、頂端有抓手；其餘（後面變暗、高度）用系統預設
+    func domySheet() -> some View {
+        presentationCornerRadius(Corner.xxl + Gap.s1)
+            .presentationDragIndicator(.visible)
+    }
+
     /// 有懸浮分頁列的畫面：捲動內容底部留空，最後一筆才不會被分頁列蓋住
     func tabBarClearance() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) {
@@ -33,4 +39,15 @@ extension View {
                 .frame(height: DomyTabBar.clearance)
         }
     }
+}
+
+/// 鍵帽式按鈕底下露出來的厚度，比按鈕面深一階。
+/// domy-design 的 tokens.json 還沒有這組，先放這裡（DomyTokens.swift 是產生出來的，不能手改）
+enum KeycapEdge {
+    /// 產品色按鈕的厚度（鼠尾草）
+    static let accent = Color(domyLight: 0x3F5746, domyDark: 0x6E9077)
+    /// 淺灰按鈕的厚度
+    static let muted = Color(domyLight: 0xD8D3C8, domyDark: 0x1A1A1C)
+    /// 危險按鈕的厚度
+    static let destructive = Color(domyLight: 0xF0CFCB, domyDark: 0x261412)
 }

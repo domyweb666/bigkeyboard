@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// 設定：照《蔬菜家族 App 共用基本元素規格》的標準結構排——
-/// 成就（入口 A，2026-12-09 定案放最上面）→
-/// 豆鍵自己的（空白鍵、按鍵震動、鍵帽立體感、按鍵聲）→ 一般 → 資料（DataSettingsSection）→
-/// 購買 → 支援 → 關於 → 版本頁尾。
+/// 頂端狀態卡 → 成就（入口 A：深綠卡，接在狀態卡下面）→
+/// 豆鍵自己的「鍵盤」（空白鍵、按鍵震動、鍵帽立體感、按鍵聲＋音量；這兩塊在 KeyboardSettingsSection.swift）
+/// → 一般 → 資料（DataSettingsSection）→ 購買 → 支援 → 關於 → 版本頁尾。
 /// 值沒填（VeggieConfig 是 nil）的那一列整列隱藏
 struct SettingsView: View {
     /// 推進「所有成就」：成就那一區的「所有成就」、上面那一條（一次拿到好幾張）都走這個
@@ -20,23 +20,35 @@ struct SettingsView: View {
     private var keySoundVolume = KeySoundVolume.defaultDecibels
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     @State private var restoring = false
     @State private var showMail = false
     @State private var toast: String?
+    /// 鍵盤最後一次用到字典的時間；nil＝還沒收到鍵盤的資料（多半是沒開完全取用）
+    @State private var keyboardSeen: Date?
 
     private let config = VeggieConfig.current
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Gap.s6) {
-                    DomyTitle("設定")
+                VStack(alignment: .leading, spacing: Gap.s6 + Gap.s1) {
+                    VStack(alignment: .leading, spacing: Gap.s4) {
+                        DomyTitle("設定")
+                        KeyboardStatusCard(seen: keyboardSeen)
+                    }
                     AchievementsEntry {
                         showAllAchievements = true
                     }
-                    spaceSection
-                    keySection
+                    KeyboardSettingsSection(
+                        keyboardSeen: keyboardSeen,
+                        spaceSelectsFirstCandidate: $spaceSelectsFirstCandidate,
+                        keyHaptics: $keyHaptics,
+                        raisedKeys: $raisedKeys,
+                        keySound: $keySound,
+                        keySoundVolume: $keySoundVolume
+                    )
                     generalSection
                     DataSettingsSection(
                         spaceSelectsFirstCandidate: $spaceSelectsFirstCandidate,
@@ -71,42 +83,33 @@ struct SettingsView: View {
                     .transition(.opacity)
             }
         }
-    }
-
-    // MARK: - 豆鍵自己的
-
-    private var spaceSection: some View {
-        DomySection("空白鍵") {
-            VeggieToggleRow(icon: "space", title: "空白鍵直接選第一個字", isOn: $spaceSelectsFirstCandidate)
+        // 跟字典頁一樣：出現時直接讀；回到前景、清除資料或 iCloud 合併後排在檔案佇列後面讀
+        .onAppear(perform: reloadKeyboardSeen)
+        .onReceive(NotificationCenter.default.publisher(for: DictionarySync.didChangeLocal)) { _ in
+            reloadKeyboardSeenInBackground()
+        }
+        .onChange(of: scenePhase) {
+            if scenePhase == .active {
+                reloadKeyboardSeenInBackground()
+            }
         }
     }
 
-    private var keySection: some View {
-        DomySection("按鍵") {
-            VeggieToggleRow(icon: "iphone.radiowaves.left.and.right", title: "按鍵震動", isOn: $keyHaptics)
-            DomyDivider()
-            VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
-            DomyDivider()
-            Menu {
-                Picker("按鍵聲", selection: $keySound) {
-                    ForEach(KeySoundPreview.available) { option in
-                        Text(option.title).tag(option)
-                    }
-                }
-            } label: {
-                VeggieRow(icon: "speaker.wave.2", title: "按鍵聲", value: keySound.title, accessory: .push)
-            }
-            .buttonStyle(.plain)
-            // 選了就先播給人聽，不用切去別的 App 打字才知道是什麼聲音
-            .onChange(of: keySound) { _, style in
-                KeySoundPreview.play(style)
-                // 成就「試音」：聽過幾種
-                Achievements.recordSound(style)
-            }
-            // 音量只管聲音包；系統的按鍵聲豆鍵調不動，選那幾種時不放滑桿
-            if keySound.pack != nil {
-                DomyDivider()
-                KeySoundVolumeRow(volume: $keySoundVolume, style: keySound)
+    /// 頁面出現時先讀 App Group 記的時間（很快，不會先閃警示卡），
+    /// 整本字典排到背景讀，切到設定頁不會頓一下
+    private func reloadKeyboardSeen() {
+        if let saved = SpaceKeySetting.defaults?.object(forKey: KeyboardSeen.storageKey) as? Date {
+            keyboardSeen = saved
+        }
+        reloadKeyboardSeenInBackground()
+    }
+
+    /// 排在還沒寫完的字典檔後面讀，讀好再換畫面
+    private func reloadKeyboardSeenInBackground() {
+        DictionarySync.fileQueue.async {
+            let seen = KeyboardSeen.date(in: UserDictionary.load())
+            DispatchQueue.main.async {
+                keyboardSeen = seen
             }
         }
     }

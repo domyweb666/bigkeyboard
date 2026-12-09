@@ -35,7 +35,8 @@ extension PreviewKey {
         symbols.map { PreviewKey(label: String($0), zone: kind(of: $0)) }
     }
 
-    private static func kind(of symbol: Character) -> Character {
+    /// 注音符號的分區（字典的注音鍵帽 ZhuyinKeycaps 也照這個上色）
+    static func kind(of symbol: Character) -> Character {
         if "ˇˋˊ˙".contains(symbol) {
             return "t"
         }

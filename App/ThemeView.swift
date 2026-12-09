@@ -16,20 +16,20 @@ enum ThemeStatus: Equatable {
 }
 
 /// 主題頁：選鍵盤的鍵帽配色、字體、圓角。冷灰免費，其他主題要先買（App 內購買，非消耗性）。
-/// 點主題卡只換上面的大預覽，看完再按預覽下面的按鈕換上或購買。選好後鍵盤下次叫出來就換上
+/// 點主題卡跳出詳情 sheet（3D 預覽、說明），在 sheet 裡換上或購買。選好後鍵盤下次叫出來就換上
 struct ThemeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var selected = KeyboardTheme.saved
-    /// 上面大預覽正在看的那款
-    @State private var previewing = KeyboardTheme.saved
+    /// 詳情 sheet 正開著的那款；nil 是沒開
+    @State private var detail: KeyboardTheme?
     /// 跟 Apple 拿到的商品（價格），以產品 ID 為 key
     @State private var products: [String: Product] = [:]
     /// 擁有的付費主題產品 ID
     @State private var owned: Set<String> = []
     /// 價格載入中：轉圈。載不到（逾時、沒網路）改顯示「點一下重試」，不能讓人看著一直轉
     @State private var loading = true
-    /// 購買、回復購買進行中：整頁先不能點
+    /// 購買、恢復購買進行中：整頁先不能點
     @State private var busy = false
     @State private var reloading = false
     @State private var message: String?
@@ -38,9 +38,6 @@ struct ThemeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gap.s5) {
                 DomyTitle("主題")
-                ThemeHero(theme: previewing, dark: dark, status: status(previewing)) {
-                    Task { await tap(previewing) }
-                }
                 grid
                 Text("鍵盤正開著的話，收起來再叫出來就會換上。")
                     .font(Typo.footnote.font)
@@ -65,18 +62,17 @@ struct ThemeView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                DomySection(footer: "換手機或重裝 App 後，用這個把買過的主題拿回來。") {
-                    Button {
-                        Task { await restore() }
-                    } label: {
-                        Text("回復購買")
-                            .font(Typo.body.font)
-                            .foregroundStyle(Brand.theme.strong)
-                            .frame(maxWidth: .infinity, minHeight: Metric.row, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                // 頁面最下面一行置中的文字鈕：換手機或重裝 App 後，把買過的主題拿回來
+                Button {
+                    Task { await restore() }
+                } label: {
+                    Text("恢復購買")
+                        .font(Typo.body.font)
+                        .foregroundStyle(Brand.theme.strong)
+                        .frame(maxWidth: .infinity, minHeight: Metric.touch)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
             .padding(.horizontal, Metric.screenMargin)
             .padding(.top, PageMetric.titleTop)
@@ -84,15 +80,29 @@ struct ThemeView: View {
         .background(Brand.theme.canvas)
         .tabBarClearance()
         .disabled(busy)
-        .alert(message ?? "", isPresented: messageShown) {
+        .alert(message ?? "", isPresented: messageShown(inSheet: false)) {
             Button("好") {}
+        }
+        .sheet(item: $detail) { theme in
+            ThemeDetailSheet(
+                theme: theme,
+                status: status(theme),
+                dark: dark,
+                busy: busy,
+                message: message ?? "",
+                messageShown: messageShown(inSheet: true)
+            ) {
+                Task { await tap(theme) }
+            }
         }
         .task {
             await reload()
         }
-        // 成就「試衣間」：上面大預覽看過哪幾款（一進來那款也算）
-        .onChange(of: previewing, initial: true) {
-            Achievements.recordTheme(previewing)
+        // 成就「試衣間」：點開詳情 sheet（3D 預覽）看過哪幾款
+        .onChange(of: detail) { _, theme in
+            if let theme {
+                Achievements.recordTheme(theme)
+            }
         }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
@@ -105,24 +115,18 @@ struct ThemeView: View {
         colorScheme == .dark
     }
 
-    /// 8 款主題排成兩欄，同一排的兩張卡一樣高
+    /// 8 款主題排成兩欄，同一排的兩張卡一樣高。點卡片跳出這款的詳情 sheet
     private var grid: some View {
         Grid(horizontalSpacing: Gap.s2 + Gap.s1 / 2, verticalSpacing: Gap.s2 + Gap.s1 / 2) {
             ForEach(Self.pairs, id: \.self) { pair in
                 GridRow {
                     ForEach(pair) { theme in
                         Button {
-                            previewing = theme
+                            detail = theme
                         } label: {
-                            ThemeCard(
-                                theme: theme,
-                                dark: dark,
-                                status: status(theme),
-                                previewing: theme == previewing
-                            )
+                            ThemeCard(theme: theme, dark: dark, status: status(theme))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(theme == previewing ? .isSelected : [])
                     }
                 }
             }
@@ -135,9 +139,10 @@ struct ThemeView: View {
         return stride(from: 0, to: all.count, by: 2).map { Array(all[$0 ..< min($0 + 2, all.count)]) }
     }()
 
-    private var messageShown: Binding<Bool> {
+    /// 提示框要跳在哪一層：sheet 開著時主題頁這層跳不出來（系統一次只疊一個），改由 sheet 跳
+    private func messageShown(inSheet: Bool) -> Binding<Bool> {
         Binding(
-            get: { message != nil },
+            get: { message != nil && (detail != nil) == inSheet },
             set: { shown in
                 if !shown {
                     message = nil
@@ -160,7 +165,7 @@ struct ThemeView: View {
         theme.productID.map(owned.contains) ?? true
     }
 
-    /// 預覽下面那顆按鈕：擁有的就換上；沒買的跳出 Apple 的購買視窗，買到就直接換上
+    /// 詳情 sheet 下面那顆按鈕：擁有的就換上；沒買的跳出 Apple 的購買視窗，買到就直接換上
     private func tap(_ theme: KeyboardTheme) async {
         if isOwned(theme) {
             select(theme)
@@ -222,11 +227,11 @@ struct ThemeView: View {
         let restored = await ThemePurchases.restore()
         busy = false
         guard let restored else {
-            message = "回復失敗，請確認已登入 Apple 帳號後再試。"
+            message = "恢復失敗，請確認已登入 Apple 帳號後再試。"
             ReviewPrompt.hold()
             return
         }
         owned = restored
-        message = restored.isEmpty ? "這個 Apple 帳號沒有買過主題。" : "已回復 \(restored.count) 款主題。"
+        message = restored.isEmpty ? "這個 Apple 帳號沒有買過主題。" : "已恢復 \(restored.count) 款主題。"
     }
 }

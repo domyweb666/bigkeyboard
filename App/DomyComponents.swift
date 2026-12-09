@@ -1,9 +1,10 @@
 import SwiftUI
 
-// Domy 設計系統在豆鍵 App 裡的本地元件：按鈕、分組卡、大標題、搜尋框、＋按鈕、空狀態、小膠囊。
-// 全部只用 Design/DomyTokens.swift 的代號組出來
+// Domy 設計系統在豆鍵 App 裡的本地元件：按鈕、分組卡、大標題與標題圓鈕、搜尋框、空狀態、小膠囊、換行排版。
+// 篩選膠囊與分段在 DomyFilterChip.swift。全部只用 Design/DomyTokens.swift 的代號組出來
 
-/// Domy 的按鈕。primary 一個畫面最多一顆；secondary 中性；destructive 給危險操作
+/// Domy 的按鈕，長得像鍵帽：圓角方塊，底下露出深一階的厚度，按下去往下沉。
+/// primary 一個畫面最多一顆；secondary 中性；destructive 給危險操作；停用時淺灰底、灰字、沒有厚度
 struct DomyButtonStyle: ButtonStyle {
     enum Kind {
         case primary
@@ -33,10 +34,40 @@ private struct DomyButtonBody: View {
             .foregroundStyle(isEnabled ? foreground : Ink.textDisabled)
             .padding(.horizontal, compact ? Gap.s4 : Gap.s6)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? Metric.buttonCompact : Metric.button)
-            .background(isEnabled ? background : Ink.surfaceMuted, in: Capsule())
-            .contentShape(Capsule())
-            .scaleEffect(configuration.isPressed ? DomyTokens.Motion.pressScale : 1)
+            .background(isEnabled ? background : Ink.surfaceMuted, in: shape)
+            .offset(y: sink)
+            // 厚度：同一個形狀往下錯開 depth 墊在後面。這段高度算進排版（停用時也留著），
+            // 才不會蓋到下面的東西，也不會一停用就跳動
+            .padding(.bottom, depth)
+            .background {
+                shape
+                    .fill(isEnabled ? edge : Color.clear)
+                    .padding(.top, depth)
+            }
+            .contentShape(shape)
             .animation(.easeOut(duration: DomyTokens.Motion.pressDuration), value: configuration.isPressed)
+    }
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: compact ? Corner.md : Corner.lg)
+    }
+
+    /// 厚度：主要 4pt，其他 3pt
+    private var depth: CGFloat {
+        kind == .primary ? Gap.s1 : Gap.s1 * 0.75
+    }
+
+    /// 按下時往下沉，厚度只剩 1pt；停用的不會動
+    private var sink: CGFloat {
+        configuration.isPressed && isEnabled ? depth - Metric.hairline : 0
+    }
+
+    private var edge: Color {
+        switch kind {
+        case .primary: KeycapEdge.accent
+        case .secondary: KeycapEdge.muted
+        case .destructive: KeycapEdge.destructive
+        }
     }
 
     private var foreground: Color {
@@ -56,7 +87,7 @@ private struct DomyButtonBody: View {
     }
 }
 
-/// 分組：標題＋一張白卡＋說明小字。卡裡的列之間自己放 DomyDivider
+/// 分組：區標題（次字色小粗字，像 iOS 設定）＋一張白卡＋說明小字。卡裡的列之間自己放 DomyDivider
 struct DomySection<Content: View>: View {
     private let title: String?
     private let footer: String?
@@ -72,9 +103,9 @@ struct DomySection<Content: View>: View {
         VStack(alignment: .leading, spacing: Gap.s2) {
             if let title {
                 Text(title)
-                    .font(Typo.title3.font)
-                    .foregroundStyle(Ink.textPrimary)
-                    .padding(.horizontal, Gap.s1)
+                    .font(Typo.footnote.font.weight(.semibold))
+                    .foregroundStyle(Ink.textSecondary)
+                    .padding(.leading, Gap.s4)
                     .accessibilityAddTraits(.isHeader)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -102,20 +133,68 @@ struct DomyDivider: View {
     }
 }
 
-/// 畫面最上面的大標題
-struct DomyTitle: View {
+/// 畫面最上面的大標題。右邊可以放 1～2 顆 DomyHeaderButton，跟標題垂直置中
+struct DomyTitle<Trailing: View>: View {
     private let text: String
+    private let trailing: Trailing
 
-    init(_ text: String) {
+    init(_ text: String, @ViewBuilder trailing: () -> Trailing) {
         self.text = text
+        self.trailing = trailing()
     }
 
     var body: some View {
-        Text(text)
-            .font(Typo.largeTitle.font)
-            .foregroundStyle(Ink.textPrimary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: Gap.s2 + Gap.s1 / 2) {
+            Text(text)
+                .font(Typo.largeTitle.font)
+                .foregroundStyle(Ink.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            trailing
+        }
+    }
+}
+
+extension DomyTitle<EmptyView> {
+    /// 只有標題、右邊沒有鈕
+    init(_ text: String) {
+        self.init(text) {
+            EmptyView()
+        }
+    }
+}
+
+/// 大標題右邊的 44pt 圓鈕，只有圖示。primary（產品色實底白圖示）一頁只放一顆，給「新增」；
+/// 其他用 standard（白色半透明底、產品色圖示、小陰影）
+struct DomyHeaderButton: View {
+    enum Kind {
+        case primary
+        case standard
+    }
+
+    private static let noShadow = DomyShadow(y: 0, radius: 0, opacity: 0)
+
+    /// SF Symbol 名稱
+    let icon: String
+    /// 給讀螢幕軟體念的名稱（只有圖示，沒有字）
+    let label: String
+    var kind = Kind.standard
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            action()
+        } label: {
+            Image(systemName: icon)
+                .font(.system(size: Gap.s5, weight: .medium))
+                .foregroundStyle(kind == .primary ? Brand.theme.onAccent : Brand.theme.accent)
+                .frame(width: Metric.iconButton, height: Metric.iconButton)
+                .background(kind == .primary ? Brand.theme.accent : Ink.surface.opacity(0.85), in: Circle())
+                // 實底那顆不加陰影
+                .domyShadow(kind == .primary ? Self.noShadow : DomyTokens.Elevation.level1)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 
@@ -147,27 +226,6 @@ struct DomySearchField: View {
         .padding(.horizontal, Gap.s4)
         .frame(minHeight: Metric.touch)
         .background(Ink.surface, in: Capsule())
-    }
-}
-
-/// 右下角的＋按鈕：產品色圓鈕，浮在分頁列上方
-struct DomyAddButton: View {
-    /// 給讀螢幕軟體念的名稱（只有圖示，沒有字）
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button {
-            action()
-        } label: {
-            Image(systemName: "plus")
-                .font(.title2.weight(.semibold))
-                .foregroundStyle(Brand.theme.onAccent)
-                .frame(width: Metric.button + Gap.s2, height: Metric.button + Gap.s2)
-                .background(Brand.theme.accent, in: Circle())
-                .domyShadow(DomyTokens.Elevation.level2)
-        }
-        .accessibilityLabel(label)
     }
 }
 
@@ -249,14 +307,14 @@ struct DomyPill: View {
     }
 }
 
-/// 一排放不下就換行（標籤膠囊用）
+/// 一排放不下就換行（標籤膠囊、注音鍵帽用）。寬度只佔排出來用到的，
+/// 外面可以用 frame(alignment:) 把整塊靠左或靠右
 struct FlowLayout: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout Void) -> CGSize {
-        let width = proposal.width ?? .infinity
-        let rows = arrange(subviews, width: width)
-        return CGSize(width: width.isFinite ? width : rows.width, height: rows.height)
+        let rows = arrange(subviews, width: proposal.width ?? .infinity)
+        return CGSize(width: rows.width, height: rows.height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal _: ProposedViewSize, subviews: Subviews, cache _: inout Void) {
