@@ -23,6 +23,14 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .tabBar)
                 .tag(AppTab.settings)
         }
+        // 分頁列後面的淡出：疊在內容上、分頁列下（後面的 overlay 疊在前面的上面）；鍵盤叫出來時一樣留在原位
+        .overlay {
+            VStack {
+                Spacer()
+                DomyTabBar.fade
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
         .overlay {
             VStack {
                 Spacer()

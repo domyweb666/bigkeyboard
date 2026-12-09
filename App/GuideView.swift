@@ -9,7 +9,7 @@ struct GuideView: View {
             DomySection("空白鍵") {
                 paragraph(Self.spaceDetail)
                 DomyDivider()
-                paragraph("想要空白鍵直接送出第一個候選字，到設定頁打開「空白鍵直接選第一個字」。")
+                paragraph("想要空白鍵直接送出第一個候選字，到設定頁的「空白鍵」選「直接選第一個字」。")
                 DomyDivider()
                 note("要打開「允許完全取用」，鍵盤才讀得到這個設定；沒打開時空白鍵是當一聲。")
             }

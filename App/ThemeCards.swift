@@ -1,80 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// 主題頁上方的大預覽：整張注音鍵盤照這款主題畫成 3D、可以轉可以按，下面是名稱、說明和一顆按鈕（換成這款／買下這款）
-struct ThemeHero: View {
-    let theme: KeyboardTheme
-    let dark: Bool
-    let status: ThemeStatus
-    /// 按下面那顆按鈕：擁有的換上、沒買的購買、價格沒載到的重試
-    let action: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Gap.s4) {
-            ThemeKeyboard3D(theme: theme, dark: dark)
-            HStack(spacing: Gap.s3) {
-                VStack(alignment: .leading, spacing: Gap.s1 / 2) {
-                    Text(theme.name)
-                        .font(Font(theme.font(ofSize: Typo.title2.size) as CTFont))
-                        .foregroundStyle(Ink.textPrimary)
-                    Text(theme.summary)
-                        .font(Typo.subheadline.font)
-                        .foregroundStyle(Ink.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                if status == .inUse {
-                    DomyPill(text: "使用中", icon: "checkmark")
-                }
-            }
-            actionButton
-        }
-        .padding(Gap.s4)
-        .background(Ink.surface, in: RoundedRectangle(cornerRadius: Corner.xxl))
-        .domyShadow(DomyTokens.Elevation.level1)
-    }
-
-    @ViewBuilder private var actionButton: some View {
-        switch status {
-        case .inUse:
-            EmptyView()
-        case .owned:
-            Button("換成這款") {
-                action()
-            }
-            .buttonStyle(DomyButtonStyle(kind: .secondary))
-        case let .price(price):
-            VStack(spacing: Gap.s2) {
-                Button("買下這款　\(price)") {
-                    action()
-                }
-                .buttonStyle(DomyButtonStyle())
-                Text("買一次永久有。")
-                    .font(Typo.footnote.font)
-                    .foregroundStyle(Ink.textSecondary)
-            }
-        case .loading:
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: Metric.button)
-                .accessibilityLabel("價格載入中")
-        case .unavailable:
-            Button {
-                action()
-            } label: {
-                Label("價格沒載入，點一下重試", systemImage: "arrow.clockwise")
-            }
-            .buttonStyle(DomyButtonStyle(kind: .secondary))
-        }
-    }
-}
-
-/// 主題卡：小縮圖、名稱（用這款主題的字體）、說明、狀態（使用中／已擁有／價格）
+/// 主題卡：小縮圖、名稱（用這款主題的字體）、狀態（使用中／已擁有／價格）。
+/// 說明不放卡上（字放大會折三四行，一屏看不到幾張），點開的詳情 sheet 才有
 struct ThemeCard: View {
     let theme: KeyboardTheme
     let dark: Bool
     let status: ThemeStatus
-    /// 上面的大預覽正在看這款：加產品色外框
-    let previewing: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: Gap.s2) {
@@ -82,12 +14,6 @@ struct ThemeCard: View {
             Text(theme.name)
                 .font(Font(theme.font(ofSize: Typo.headline.size + 1) as CTFont))
                 .foregroundStyle(Ink.textPrimary)
-                .padding(.horizontal, Gap.s1)
-            Text(theme.summary)
-                .font(Typo.footnote.font)
-                .foregroundStyle(Ink.textSecondary)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Gap.s1)
             Spacer(minLength: 0)
             pill
@@ -97,9 +23,10 @@ struct ThemeCard: View {
         .padding(Gap.s2 + Gap.s1 / 2)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Ink.surface, in: RoundedRectangle(cornerRadius: Corner.xl))
+        // 鍵盤正在用的那款：加產品色外框
         .overlay {
             RoundedRectangle(cornerRadius: Corner.xl)
-                .stroke(previewing ? Brand.theme.accent : Color.clear, lineWidth: Metric.hairline * 2)
+                .stroke(status == .inUse ? Brand.theme.accent : Color.clear, lineWidth: Metric.hairline * 2)
         }
         .contentShape(RoundedRectangle(cornerRadius: Corner.xl))
         .accessibilityElement(children: .combine)
