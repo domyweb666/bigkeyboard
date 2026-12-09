@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 設定：照《蔬菜家族 App 共用基本元素規格》的標準結構排——
-/// 頂端狀態卡 → 豆鍵自己的「鍵盤」（空白鍵、按鍵震動、按鍵聲；這兩塊在 KeyboardSettingsSection.swift）
+/// 頂端狀態卡 → 豆鍵自己的「鍵盤」（空白鍵、按鍵震動、鍵帽立體感、按鍵聲；這兩塊在 KeyboardSettingsSection.swift）
 /// → 一般 → 資料（DataSettingsSection）→ 購買 → 支援 → 關於 → 版本頁尾。
 /// 值沒填（VeggieConfig 是 nil）的那一列整列隱藏
 struct SettingsView: View {
@@ -9,6 +9,8 @@ struct SettingsView: View {
     private var spaceSelectsFirstCandidate = false
     @AppStorage(KeyHapticSetting.storageKey, store: SpaceKeySetting.defaults)
     private var keyHaptics = false
+    @AppStorage(KeyDepthSetting.storageKey, store: SpaceKeySetting.defaults)
+    private var raisedKeys = false
     @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
     private var keySound = KeySoundStyle.system
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
@@ -35,6 +37,7 @@ struct SettingsView: View {
                         keyboardSeen: keyboardSeen,
                         spaceSelectsFirstCandidate: $spaceSelectsFirstCandidate,
                         keyHaptics: $keyHaptics,
+                        raisedKeys: $raisedKeys,
                         keySound: $keySound
                     )
                     generalSection

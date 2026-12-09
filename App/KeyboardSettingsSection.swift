@@ -35,7 +35,10 @@ struct KeyboardStatusCard: View {
                         Text("還沒收到鍵盤的資料")
                             .font(Typo.headline.font)
                             .foregroundStyle(Ink.textPrimary)
-                        Text("下面這些要開「允許完全取用」才有作用：空白鍵、按鍵震動、按鍵聲、主題、剪貼簿、自動學詞。")
+                        Text(
+                            "下面這些要開「允許完全取用」才有作用："
+                                + "空白鍵、按鍵震動、鍵帽立體感、按鍵聲、主題、剪貼簿、自動學詞。"
+                        )
                             .font(Typo.footnote.font)
                             .foregroundStyle(Ink.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -58,7 +61,7 @@ struct KeyboardStatusCard: View {
     }
 }
 
-/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡＋按鍵震動、按鍵聲。
+/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡＋按鍵震動、鍵帽立體感、按鍵聲。
 /// 還沒收到鍵盤資料時淡掉，區標題旁掛「開完全取用才有作用」，但照樣可以改
 struct KeyboardSettingsSection: View {
     /// 還沒收到鍵盤資料時，要開完全取用才有作用的設定淡掉到多少（仍然可以按：偵測可能不準）
@@ -68,6 +71,7 @@ struct KeyboardSettingsSection: View {
     let keyboardSeen: Date?
     @Binding var spaceSelectsFirstCandidate: Bool
     @Binding var keyHaptics: Bool
+    @Binding var raisedKeys: Bool
     @Binding var keySound: KeySoundStyle
 
     var body: some View {
@@ -91,6 +95,9 @@ struct KeyboardSettingsSection: View {
                 .opacity(dim)
             DomySection {
                 VeggieToggleRow(icon: "iphone.radiowaves.left.and.right", title: "按鍵震動", isOn: $keyHaptics)
+                    .opacity(dim)
+                DomyDivider()
+                VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
                     .opacity(dim)
                 DomyDivider()
                 Menu {

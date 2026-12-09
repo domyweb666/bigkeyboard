@@ -164,6 +164,7 @@ struct DataSettingsSection: View {
         ClipboardHistory.update { $0 = ClipboardHistory.File() }
         spaceSelectsFirstCandidate = false
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticSetting.storageKey)
+        SpaceKeySetting.defaults?.removeObject(forKey: KeyDepthSetting.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeySoundStyle.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyboardSeen.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: OpenTiming.storageKey)

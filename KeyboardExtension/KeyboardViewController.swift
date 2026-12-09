@@ -196,6 +196,7 @@ final class KeyboardViewController: UIInputViewController {
         keyHaptics = hasFullAccess && KeyHapticSetting.isOn
         keySound = hasFullAccess ? KeySoundStyle.saved : .system
         Self.keySoundOwner = self
+        MemoryFuse.appearing(self)
         Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
         applyTheme()
         keyboardView.shift = .off
@@ -207,7 +208,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        OpenTiming.appeared(words: userWords.count, follows: follows, pack: keySound.pack)
+        OpenTiming.appeared(words: userWords.count, follows: follows, pack: keySound.pack, alive: MemoryFuse.alive)
         // 系統在螢幕左右邊緣做手勢判斷，會把觸控延後送來：最左、最右那欄鍵慢半拍，快打時像沒按到。關掉延後
         for recognizer in view.window?.gestureRecognizers ?? [] {
             recognizer.delaysTouchesBegan = false
@@ -250,16 +251,23 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
     }
 
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        checkMemoryAfterHidden()
+    }
+
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: { _ in self.applyHeight() })
     }
 
-    /// App 裡換了主題：重建鍵面，其他已經畫好的東西重新上色
+    /// App 裡換了主題、開關了鍵帽立體感：重建鍵面，其他已經畫好的東西重新上色
     private func applyTheme() {
         let saved = KeyboardTheme.saved
-        guard saved != SamsungTheme.theme else { return }
+        let raised = KeyDepthSetting.isOn
+        guard saved != SamsungTheme.theme || raised != SamsungTheme.raisedKeys else { return }
         SamsungTheme.theme = saved
+        SamsungTheme.raisedKeys = raised
         showMode()
         candidateBar.applyTheme()
     }

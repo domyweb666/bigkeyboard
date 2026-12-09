@@ -70,7 +70,7 @@ extension KeyboardViewController {
 }
 
 /// 讀系統剪貼簿。放在背景：從別台裝置來的內容（通用剪貼簿）要等它傳過來，不能卡住鍵盤
-private enum SystemClipboard {
+enum SystemClipboard {
     static let queue = DispatchQueue(label: "org.domyweb.bigkeyboard.clipboard")
     /// 密碼管理 App 複製密碼時標的「隱藏內容」類型：這種不存
     private static let concealedType = "org.nspasteboard.ConcealedType"

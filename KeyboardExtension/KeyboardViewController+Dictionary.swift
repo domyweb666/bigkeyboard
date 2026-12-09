@@ -23,7 +23,7 @@ struct LearningSession {
 /// 使用者字典：鍵盤出現時讀進引擎；選字時自動學詞，寫回 App 共用的字典檔（要開完全取用）
 extension KeyboardViewController {
     /// 寫檔放背景，不卡打字
-    private static let dictionaryQueue = DispatchQueue(label: "org.domyweb.bigkeyboard.dictionary")
+    static let dictionaryQueue = DispatchQueue(label: "org.domyweb.bigkeyboard.dictionary")
 
     /// 讀字典給引擎；有完全取用就順便留下「鍵盤有在用」的時間，App 看到才顯示「自動學習中」
     func loadUserDictionary() {
