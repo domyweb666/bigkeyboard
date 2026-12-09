@@ -11,6 +11,8 @@ struct DictionaryBackup: Codable {
     var schemaVersion: Int
     var exportedAt: Date
     var dictionary: UserDictionary.File
+    /// 豆鍵的成就：代號 → 拿到那天（2026-12 加的）。舊備份沒有這一欄，讀進來是 nil，照常能匯入
+    var achievements: [String: Date]?
 
     enum ReadError: Error {
         /// 不是這個 app 的備份，或比這一版還新
@@ -42,7 +44,8 @@ struct DictionaryBackup: Codable {
             app: VeggieConfig.current.slug,
             schemaVersion: currentSchema,
             exportedAt: .now,
-            dictionary: UserDictionary.load()
+            dictionary: UserDictionary.load(),
+            achievements: Achievements.unlockedForBackup()
         )
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         try encoder.encode(backup).write(to: url, options: .atomic)
@@ -95,7 +98,12 @@ struct DictionaryBackup: Codable {
 struct DictionaryBackupFile: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .json) { _ in
-            try SentTransferredFile(DictionaryBackup.writeTemporaryFile())
+            let file = try SentTransferredFile(DictionaryBackup.writeTemporaryFile())
+            // 豆鍵的成就「留一手」：分享面板真的來拿檔案了才算
+            Task { @MainActor in
+                Achievements.recordExport()
+            }
+            return file
         }
     }
 }

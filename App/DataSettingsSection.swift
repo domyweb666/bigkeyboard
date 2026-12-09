@@ -112,6 +112,10 @@ struct DataSettingsSection: View {
             show("沒有匯入成功。打開豆鍵 App 的字典頁看看，再試一次。")
             return
         }
+        // 成就拿到的日期也拿回來（舊備份沒有這一欄就不動）
+        if let achievements = backup.achievements {
+            Achievements.restore(achievements)
+        }
         NotificationCenter.default.post(name: DictionarySync.didChangeLocal, object: nil)
         DictionarySync.sync()
         show("已匯入")
@@ -146,13 +150,14 @@ struct DataSettingsSection: View {
 
     private var resetMessage: String {
         var text = VeggieText.resetBody(config.resetScope) + "（用上面的「匯出資料」）"
+        text += "\n" + AchievementText.resetNote
         if iCloudSync {
             text += "\niCloud 上的字典也會一起刪除。"
         }
         return text
     }
 
-    /// 回到第一次打開的狀態：字典、剪貼簿清空，設定回到預設。買過的主題不動
+    /// 回到第一次打開的狀態：字典、剪貼簿、成就清空，設定回到預設。買過的主題不動
     private func clearAll() {
         if iCloudSync {
             DictionarySync.deleteCloudCopy()
@@ -169,6 +174,7 @@ struct DataSettingsSection: View {
         SpaceKeySetting.defaults?.removeObject(forKey: KeyboardSeen.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: OpenTiming.storageKey)
         appearance = .system
+        Achievements.clearAll()
         NotificationCenter.default.post(name: DictionarySync.didChangeLocal, object: nil)
         show(cleared ? "已清除所有資料" : VeggieText.errorGeneric)
         Task {
