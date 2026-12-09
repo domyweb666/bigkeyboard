@@ -11,6 +11,8 @@ struct BigKeyboardApp: App {
         WhatsNew.prepare()
         ReviewPrompt.recordLaunch()
         DictionarySync.start()
+        // 選過已拿掉的按鍵聲（清脆、厚實、復古）的，在設定頁讀到之前先換成新的那套
+        _ = KeySoundStyle.saved
     }
 
     /// 主題字體只放在鍵盤擴充裡一份；主題頁要用同一套字顯示主題名稱，從擴充借來註冊

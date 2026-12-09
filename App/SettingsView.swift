@@ -16,6 +16,8 @@ struct SettingsView: View {
     private var raisedKeys = false
     @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
     private var keySound = KeySoundStyle.system
+    @AppStorage(KeySoundVolume.storageKey, store: SpaceKeySetting.defaults)
+    private var keySoundVolume = KeySoundVolume.defaultDecibels
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @Environment(\.openURL) private var openURL
 
@@ -100,6 +102,11 @@ struct SettingsView: View {
                 KeySoundPreview.play(style)
                 // 成就「試音」：聽過幾種
                 Achievements.recordSound(style)
+            }
+            // 音量只管聲音包；系統的按鍵聲豆鍵調不動，選那幾種時不放滑桿
+            if keySound.pack != nil {
+                DomyDivider()
+                KeySoundVolumeRow(volume: $keySoundVolume, style: keySound)
             }
         }
     }
