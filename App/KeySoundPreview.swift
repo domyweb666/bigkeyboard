@@ -48,4 +48,42 @@ enum KeySoundPreview {
             }
         }
     }
+
+    // MARK: - 主題頁的 3D 鍵盤預覽：手指按一下播一下（用同一個播放器）
+
+    /// 預覽露出來時先把選的那套聲音包在背景讀好，按第一下才有聲音
+    static func warmUp() {
+        guard let keyboardBundle, let pack = KeySoundStyle.saved.pack else { return }
+        player.load(pack: pack, from: keyboardBundle)
+    }
+
+    /// 預覽看不到了：播放器停掉，不在背景空轉。設定頁要試聽時 play 會自己再開
+    static func rest() {
+        player.stop()
+    }
+
+    /// 手指碰到鍵帽的那一下，照設定頁選的按鍵聲播；選「關閉」不出聲。
+    /// 「跟隨 iPhone 設定」在鍵盤上是 playInputClick，那個只有鍵盤裡叫得動，App 裡改播系統鍵盤的字母鍵聲。
+    /// 聲音包還沒讀好的那一下不出聲（鍵盤上是退回系統按鍵聲，App 裡沒有那個可以退）
+    static func keyDown(bigKey: Bool, isDelete: Bool) {
+        let style = KeySoundStyle.saved
+        if let pack = style.pack {
+            guard let keyboardBundle else { return }
+            // 剛在設定頁換了一套的話這裡會在背景讀；已經是這一套就什麼都不做
+            player.load(pack: pack, from: keyboardBundle)
+            player.play(.down, bigKey: bigKey)
+        } else if style == .distinct {
+            // 跟鍵盤一樣：字母 1104、刪除 1155、空白與功能鍵 1156
+            let big: SystemSoundID = isDelete ? 1155 : 1156
+            AudioServicesPlaySystemSound(bigKey ? big : 1104)
+        } else if style == .system {
+            AudioServicesPlaySystemSound(1104)
+        }
+    }
+
+    /// 手指離開鍵帽：機械鍵盤聲音包播彈回聲；其他按鍵聲放開不出聲，沒有彈回聲的那幾套找不到音檔也不出聲
+    static func keyUp(bigKey: Bool) {
+        guard KeySoundStyle.saved.pack != nil else { return }
+        player.play(.up, bigKey: bigKey)
+    }
 }

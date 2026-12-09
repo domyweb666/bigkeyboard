@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// 大預覽裡的一顆鍵
-private struct PreviewKey {
+/// 大預覽裡的一顆鍵（平面預覽和 3D 預覽 ThemeKeyboard3D 共用）
+struct PreviewKey {
     var label = ""
     /// SF Symbol 名稱；有的話畫圖示不畫字
     var icon: String?
@@ -22,7 +22,8 @@ struct ThemeKeyboardPreview: View {
     private static let gap: CGFloat = 3
     private static let rowGap: CGFloat = 5
 
-    private static let rows: [[PreviewKey]] = [
+    /// 3D 預覽也照這一份排
+    static let rows: [[PreviewKey]] = [
         zhuyin("ㄅㄉˇˋㄓˊ˙ㄚㄞㄢㄦ"),
         zhuyin("ㄆㄊㄍㄐㄔㄗㄧㄛㄟㄣ"),
         zhuyin("ㄇㄋㄎㄑㄕㄘㄨㄜㄠㄤ"),

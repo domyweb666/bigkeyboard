@@ -48,6 +48,8 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        # 120Hz 的 iPhone 上，自己畫的動畫（主題頁的 3D 鍵盤預覽）要有這個才拿得到 120 格，不然系統只給 60
+        CADisableMinimumFrameDurationOnPhone: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.domyweb.bigkeyboard

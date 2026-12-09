@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 主題頁上方的大預覽：整張注音鍵盤照這款主題畫出來，下面是名稱、說明和一顆按鈕（換成這款／買下這款）
+/// 主題頁上方的大預覽：整張注音鍵盤照這款主題畫成 3D、可以轉可以按，下面是名稱、說明和一顆按鈕（換成這款／買下這款）
 struct ThemeHero: View {
     let theme: KeyboardTheme
     let dark: Bool
@@ -11,7 +11,7 @@ struct ThemeHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Gap.s4) {
-            ThemeKeyboardPreview(theme: theme, dark: dark)
+            ThemeKeyboard3D(theme: theme, dark: dark)
             HStack(spacing: Gap.s3) {
                 VStack(alignment: .leading, spacing: Gap.s1 / 2) {
                     Text(theme.name)
