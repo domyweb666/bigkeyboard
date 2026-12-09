@@ -87,7 +87,7 @@ extension KeyboardView {
         current.target = target
         slide = current
         if let target, let spec = table[target], Self.showsBubble(spec) {
-            bubble.show(text: target.label.text ?? "", above: target.convert(target.bounds, to: self))
+            bubble.show(text: target.label.text ?? "", above: target.restFrame(in: self))
         } else {
             bubble.hide()
         }

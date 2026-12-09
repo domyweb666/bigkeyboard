@@ -34,6 +34,10 @@ final class KeyButton: UIControl {
     var firesOnPress = false
     /// 觸控被取消時，手指沒怎麼動就照樣算按到。候選字關掉：它在可左右捲的列裡，取消代表使用者開始捲了
     var tapsWhenCancelled = true
+    /// 按下時鍵帽縮小、往下沉，放開彈回來。鍵盤上的鍵才開；候選字、剪貼簿那些按鈕只換底色
+    var sinksWhenPressed = false
+    /// 鍵帽現在是壓下去的樣子（只有 sinksWhenPressed 的鍵會記）
+    private var looksPressed = false
 
     var normalColor: UIColor = SamsungTheme.keyWhite {
         didSet {
@@ -122,11 +126,6 @@ final class KeyButton: UIControl {
         didSet {
             refreshBackground()
         }
-    }
-
-    private func refreshBackground() {
-        let pressed = showsPressed || (isHighlighted && !sliding)
-        backgroundColor = pressed ? SamsungTheme.keyPressed : normalColor
     }
 
     /// 讓鍵的觸控範圍吃掉鍵與鍵之間的縫：縫裡按下去算最近的那顆鍵，減少「按在縫上沒反應」
@@ -309,5 +308,51 @@ final class KeyButton: UIControl {
         if onRepeat == nil {
             onTap?()
         }
+    }
+}
+
+// MARK: - 按下的樣子
+
+extension KeyButton {
+    /// 鍵沒被按下時的位置（換成 view 的座標）。按下時鍵帽會縮小下沉，
+    /// 算手指落點、擺泡泡都要用這個；用 convert(bounds, to:) 會拿到縮小後的
+    func restFrame(in view: UIView) -> CGRect {
+        let rest = CGRect(
+            x: center.x - bounds.width / 2,
+            y: center.y - bounds.height / 2,
+            width: bounds.width,
+            height: bounds.height
+        )
+        return superview?.convert(rest, to: view) ?? rest
+    }
+
+    /// 照現在有沒有被按著上色；會下沉的鍵按下、放開時連鍵帽一起動
+    private func refreshBackground() {
+        let pressed = showsPressed || (isHighlighted && !sliding)
+        let color = pressed ? SamsungTheme.keyPressed : normalColor
+        guard sinksWhenPressed, pressed != looksPressed else {
+            if sinksWhenPressed {
+                // 只是換底色（⇧ 亮暗）：彈回的動畫還在跑的話，底色那段停掉，不然會先淡回舊的顏色才跳成新的
+                layer.removeAnimation(forKey: "backgroundColor")
+            }
+            backgroundColor = color
+            return
+        }
+        looksPressed = pressed
+        UIView.animate(
+            withDuration: pressed ? SamsungTheme.keySinkSeconds : SamsungTheme.keyRiseSeconds,
+            delay: 0,
+            options: [.allowUserInteraction, .beginFromCurrentState, .curveEaseOut]
+        ) {
+            self.backgroundColor = color
+            self.transform = pressed ? self.sunkTransform : .identity
+        }
+    }
+
+    /// 壓到底的樣子：整顆縮小，底邊留在原地再往下一點，看起來是從上面被壓下去
+    private var sunkTransform: CGAffineTransform {
+        let scale = SamsungTheme.keySinkScale
+        let down = bounds.height * (1 - scale) / 2 + SamsungTheme.keySinkPoints
+        return CGAffineTransform(translationX: 0, y: down).scaledBy(x: scale, y: scale)
     }
 }

@@ -12,7 +12,7 @@ extension KeyboardView {
     func alternatives(for b: KeyButton) -> [KeyAlternative] {
         guard let pressed = specs[b], case .bopomofo = pressed.action else { return [] }
         let point = lifted(convert(b.trackStart, from: nil))
-        let own = b.convert(b.bounds, to: self)
+        let own = b.restFrame(in: self)
         // 手指落點的散布：照鍵距、排距的比例
         let sigma = CGSize(
             width: SamsungTheme.touchSigmaRatio * (own.width + SamsungTheme.keyGap),
@@ -22,7 +22,7 @@ extension KeyboardView {
         var out: [KeyAlternative] = []
         for other in buttons where other !== b {
             guard let spec = specs[other], case let .bopomofo(symbol) = spec.action else { continue }
-            let spread = Self.spread(of: point, from: other.convert(other.bounds, to: self), sigma: sigma)
+            let spread = Self.spread(of: point, from: other.restFrame(in: self), sigma: sigma)
             let cost = SamsungTheme.alternativeBaseCost + max(0, Self.halfLogE * (spread - ownSpread))
             if cost <= SamsungTheme.alternativeMaxCost {
                 out.append(KeyAlternative(symbol: symbol, cost: cost))

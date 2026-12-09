@@ -117,7 +117,7 @@ final class KeyboardView: UIView {
         var nearest: KeyButton?
         var nearestDistance = CGFloat.greatestFiniteMagnitude
         for b in pool {
-            let f = b.convert(b.bounds, to: self)
+            let f = b.restFrame(in: self)
             let dx = max(f.minX - point.x, 0, point.x - f.maxX)
             let dy = max(f.minY - point.y, 0, point.y - f.maxY)
             var d = (dx * dx + dy * dy).squareRoot()
@@ -211,7 +211,7 @@ final class KeyboardView: UIView {
             trackHeld(b, pressed: pressed)
             guard showsBubble else { return }
             if pressed {
-                let f = b.convert(b.bounds, to: self)
+                let f = b.restFrame(in: self)
                 bubble.show(text: b.label.text ?? "", above: f)
             } else {
                 bubble.hide()
@@ -325,6 +325,7 @@ extension KeyboardView {
     /// 一顆鍵的長相（字、圖示、小字、底色），還沒接上按下去要做的事
     func styledButton(_ spec: KeySpec) -> KeyButton {
         let b = KeyButton()
+        b.sinksWhenPressed = true
         b.label.text = spec.label
         if spec.isTone {
             b.label.font = SamsungTheme.keyFont(ofSize: SamsungTheme.toneFontSize, bold: true)

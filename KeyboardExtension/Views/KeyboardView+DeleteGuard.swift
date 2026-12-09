@@ -52,7 +52,7 @@ extension KeyboardView {
             return nil
         }
         let point = lifted(location)
-        let f = key.convert(key.bounds, to: self)
+        let f = key.restFrame(in: self)
         // ⌫ 自己那格（含四邊各半個縫）：不讓注音的動態感應範圍吃進來
         if f.insetBy(dx: -SamsungTheme.keyGap / 2, dy: -SamsungTheme.rowGap / 2).contains(point) {
             return key
