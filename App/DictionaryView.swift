@@ -80,6 +80,8 @@ struct DictionaryView: View {
     private func afterAdding() {
         guard justAdded else { return }
         justAdded = false
+        // 成就「親手種的」「小農」：加詞視窗關掉後才算（排在寫檔後面），拿到的那一條不會被視窗擋住
+        Achievements.check()
         Task { await askForReviewIfReady(after: .seconds(0.6)) }
     }
 

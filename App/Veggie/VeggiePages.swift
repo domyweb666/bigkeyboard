@@ -123,13 +123,28 @@ struct VeggieFamilyView: View {
 /// 使用說明（從設定頁「支援」點進來）
 struct GuidePage: View {
     var body: some View {
-        ScrollView {
-            GuideView()
-                .padding(.horizontal, Metric.screenMargin)
-                .padding(.vertical, Gap.s4)
+        GeometryReader { viewport in
+            ScrollView {
+                GuideView()
+                    .padding(.horizontal, Metric.screenMargin)
+                    .padding(.vertical, Gap.s4)
+                    .background {
+                        // 豆鍵的成就「說明書」：最底的隱私區塊捲出分頁列上面時記一次
+                        GeometryReader { content in
+                            let bottom = viewport.frame(in: .global).maxY - DomyTabBar.clearance
+                            let seen = content.frame(in: .global).maxY <= bottom + 1
+                            Color.clear
+                                .onChange(of: seen, initial: true) { _, reached in
+                                    if reached {
+                                        Achievements.recordGuideRead()
+                                    }
+                                }
+                        }
+                    }
+            }
+            .background(Brand.theme.canvas)
+            .tabBarClearance()
         }
-        .background(Brand.theme.canvas)
-        .tabBarClearance()
         .navigationTitle("使用說明")
         .navigationBarTitleDisplayMode(.inline)
     }

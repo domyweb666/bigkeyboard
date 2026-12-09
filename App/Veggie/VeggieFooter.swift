@@ -25,6 +25,8 @@ struct VeggieFooter: View {
             .onLongPressGesture {
                 UIPasteboard.general.string = Feedback.diagnostics + OpenTiming.report
                 show(VeggieText.diagnosticsCopied)
+                // 豆鍵的成就「版本控」（秘密）
+                Achievements.recordVersionPress()
             }
             .accessibilityHint("長按複製版本資訊")
             HStack(spacing: Gap.s4) {

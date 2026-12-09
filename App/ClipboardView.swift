@@ -26,7 +26,8 @@ struct ClipboardView: View {
                     .padding(.trailing, Metric.screenMargin)
                     .padding(.bottom, DomyTabBar.clearance)
             }
-            .sheet(item: $editing) { entry in
+            // 成就「備料」「分門別類」「釘起來」：視窗關掉後才算，拿到的那一條不會被視窗擋住
+            .sheet(item: $editing, onDismiss: Achievements.check) { entry in
                 NoteEditorView(
                     entry: entry,
                     isNew: !file.entries.contains { $0.id == entry.id },
@@ -35,7 +36,7 @@ struct ClipboardView: View {
                     change($0)
                 }
             }
-            .sheet(isPresented: $managingTags) {
+            .sheet(isPresented: $managingTags, onDismiss: Achievements.check) {
                 TagManagerView(tags: file.tags, counts: tagCounts) {
                     change($0)
                 }

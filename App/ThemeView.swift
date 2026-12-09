@@ -90,6 +90,10 @@ struct ThemeView: View {
         .task {
             await reload()
         }
+        // 成就「試衣間」：上面大預覽看過哪幾款（一進來那款也算）
+        .onChange(of: previewing, initial: true) {
+            Achievements.recordTheme(previewing)
+        }
         .onChange(of: scenePhase) {
             if scenePhase == .active {
                 Task { await reload() }
