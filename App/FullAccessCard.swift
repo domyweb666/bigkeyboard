@@ -56,11 +56,11 @@ struct FullAccessCard: View {
         + "豆鍵預設不連網，字典只存在這支手機上；在設定打開 iCloud 同步，才會存到你自己的 iCloud。"
 
     /// 一步：左邊圓圈編號（filled＝產品色實底白字，否則淡底深字），右邊內容
-    private func step<Content: View>(
+    private func step(
         _ number: Int,
         filled: Bool,
         alignment: VerticalAlignment = .firstTextBaseline,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: () -> some View
     ) -> some View {
         HStack(alignment: alignment, spacing: Gap.s3) {
             Text("\(number)")

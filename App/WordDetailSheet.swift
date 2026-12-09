@@ -60,7 +60,7 @@ struct WordDetailSheet: View {
         }
     }
 
-    private func infoRow<Value: View>(_ title: String, @ViewBuilder value: () -> Value) -> some View {
+    private func infoRow(_ title: String, @ViewBuilder value: () -> some View) -> some View {
         HStack(spacing: Gap.s3) {
             Text(title)
                 .foregroundStyle(Ink.textPrimary)

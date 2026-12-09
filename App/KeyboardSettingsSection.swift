@@ -3,6 +3,10 @@ import SwiftUI
 /// 設定頁最上面的狀態卡。鍵盤寫過資料：綠色「狀態正常」；還沒：橘色警示，教你開完全取用。
 /// App 偵測不到完全取用現在開沒開，只知道鍵盤曾經寫過資料，所以正常卡不寫「完全取用已開啟」
 struct KeyboardStatusCard: View {
+    /// 警示卡說明：要開完全取用才有作用的東西
+    private static let needsFullAccess = "下面這些要開「允許完全取用」才有作用："
+        + "空白鍵、按鍵震動、鍵帽立體感、按鍵聲、主題、剪貼簿、自動學詞。"
+
     /// 鍵盤最後一次用到字典的時間；nil＝還沒收到鍵盤的資料（多半是沒開完全取用）
     let seen: Date?
 
@@ -35,10 +39,7 @@ struct KeyboardStatusCard: View {
                         Text("還沒收到鍵盤的資料")
                             .font(Typo.headline.font)
                             .foregroundStyle(Ink.textPrimary)
-                        Text(
-                            "下面這些要開「允許完全取用」才有作用："
-                                + "空白鍵、按鍵震動、鍵帽立體感、按鍵聲、主題、剪貼簿、自動學詞。"
-                        )
+                        Text(Self.needsFullAccess)
                             .font(Typo.footnote.font)
                             .foregroundStyle(Ink.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)

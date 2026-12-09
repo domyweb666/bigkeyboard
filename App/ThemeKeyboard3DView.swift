@@ -202,8 +202,9 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
     private func touchDown(_ touch: UITouch) {
         updateRunning()
         // 頁面還在滑的時候碰一下是要它停下來，不是要按鍵
-        guard running, scroll?.isDragging != true, scroll?.isDecelerating != true else { return }
-        guard let index = keyIndex(at: touch.location(in: sceneView)) else { return }
+        guard running, scroll?.isDragging != true, scroll?.isDecelerating != true,
+              let index = keyIndex(at: touch.location(in: sceneView))
+        else { return }
         held[touch] = index
         rig.press(index)
         wake()
