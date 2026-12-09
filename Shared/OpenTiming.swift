@@ -31,8 +31,12 @@ struct OpenTiming: Codable {
     /// 現在用的、這個行程到目前最高用過的（MB）。鍵盤擴充用太多會被系統收掉
     var memoryMB = 0
     var peakMemoryMB = 0
+    /// 同時活著幾個鍵盤控制器（2026-12-09 起才記，舊紀錄沒有）。一直變多就是收起後沒放掉
+    var alive: Int?
 
     static let storageKey = "openTimings"
+    /// 記憶體過線、收起後自己重開的時間與當時用量（MemoryFuse）
+    static let fuseKey = "memoryFuseTrips"
     private static let keep = 20
     private static let queue = DispatchQueue(label: "org.domyweb.bigkeyboard.opentiming", qos: .utility)
 
@@ -83,9 +87,10 @@ struct OpenTiming: Codable {
     }
 
     /// 鍵盤已經出現。聲音可能還在背景開，等一秒再存
-    static func appeared(words: Int, follows: [String: [String: Int]], pack: String?) {
+    static func appeared(words: Int, follows: [String: [String: Int]], pack: String?, alive: Int? = nil) {
         guard let timing = current, timing.shown == 0 else { return }
         current?.shown = milliseconds(since: started)
+        current?.alive = alive
         current?.words = words
         current?.pack = pack ?? ""
         current?.follows = follows.values.reduce(0) { $0 + $1.count }
@@ -117,11 +122,26 @@ struct OpenTiming: Codable {
         return (try? JSONDecoder().decode([OpenTiming].self, from: data)) ?? []
     }
 
+    /// 記憶體過線、要自己重開之前叫：等還沒存的計時存完，再記這一次（要開完全取用才寫得進去）
+    static func noteFuse(memoryMB: Int) {
+        queue.sync {
+            guard let defaults = SpaceKeySetting.defaults else { return }
+            let time = Date().formatted(.dateTime.month().day().hour().minute().second())
+            let trips = (defaults.stringArray(forKey: fuseKey) ?? []) + ["\(time)｜\(memoryMB) MB"]
+            defaults.set(Array(trips.suffix(keep)), forKey: fuseKey)
+            defaults.synchronize() // 接著就結束行程，不能等系統自己寫
+        }
+    }
+
     /// 給人看的：一次一行，新的在上。還沒量到就是空字串
     static var report: String {
         let lines = saved.reversed().map(\.line)
-        guard !lines.isEmpty else { return "" }
-        return "\n\n叫出鍵盤（毫秒，新的在上）\n" + lines.joined(separator: "\n")
+        let trips = SpaceKeySetting.defaults?.stringArray(forKey: fuseKey) ?? []
+        var out = lines.isEmpty ? "" : "\n\n叫出鍵盤（毫秒，新的在上）\n" + lines.joined(separator: "\n")
+        if !trips.isEmpty {
+            out += "\n\n記憶體過線、收起後自己重開（新的在上）\n" + trips.reversed().joined(separator: "\n")
+        }
+        return out
     }
 
     private var line: String {
@@ -134,6 +154,7 @@ struct OpenTiming: Codable {
         return "\(time)｜出現 \(Self.text(shown))｜準備 \(Self.text(prepare))（\(stages)）｜新建 \(Self.text(setUp))"
             + "｜詞 \(words)、接續 \(follows)、檔 \(fileKB) KB｜聲音 \(sound)"
             + "｜記憶體 \(memoryMB)、最高 \(peakMemoryMB) MB"
+            + (alive.map { "｜控制器 \($0)" } ?? "")
     }
 
     private static func text(_ milliseconds: Double) -> String {
@@ -145,7 +166,7 @@ struct OpenTiming: Codable {
     }
 
     /// 系統算這個行程用了多少記憶體（跟收掉鍵盤的上限同一種算法）：現在、最高（MB）
-    private static func memory() -> (now: Int, peak: Int) {
+    static func memory() -> (now: Int, peak: Int) {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
