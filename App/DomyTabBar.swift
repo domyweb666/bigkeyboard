@@ -32,6 +32,8 @@ struct DomyTabBar: View {
     static let clearance = Metric.tabBarBottom + Metric.tabBar + Gap.s4
 
     @Binding var selection: AppTab
+    /// 這一格右上角一個小紅點（有拿到了還沒看過的貼紙）；正在這一格時不畫
+    var dot: AppTab?
 
     var body: some View {
         HStack(spacing: Gap.s1) {
@@ -65,6 +67,21 @@ struct DomyTabBar: View {
         .foregroundStyle(selected ? Brand.theme.strong : Ink.textPrimary)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(selected ? Brand.theme.soft : Color.clear, in: Capsule())
+        .overlay(alignment: .topTrailing) {
+            if dot == tab, !selected {
+                Circle()
+                    .fill(AchievementPalette.dot)
+                    .frame(width: Gap.s2 + Gap.s1 / 2, height: Gap.s2 + Gap.s1 / 2)
+                    .overlay {
+                        Circle()
+                            .stroke(Ink.surface, lineWidth: 2)
+                    }
+                    .padding(.top, Gap.s1 + Gap.s1 / 2)
+                    .padding(.trailing, Gap.s4)
+                    .accessibilityHidden(true)
+            }
+        }
         .contentShape(Capsule())
+        .accessibilityValue(dot == tab && !selected ? "有新的貼紙" : "")
     }
 }
