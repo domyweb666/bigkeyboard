@@ -197,6 +197,8 @@ final class KeyboardViewController: UIInputViewController {
         keySound = hasFullAccess ? KeySoundStyle.saved : .system
         Self.keySoundOwner = self
         MemoryFuse.appearing(self)
+        // 按鍵聲音量跟其他設定一樣每次叫出來重讀：在 App 拉完滑桿，切回來打字就是新的大小
+        Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
         Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
         applyTheme()
         keyboardView.shift = .off

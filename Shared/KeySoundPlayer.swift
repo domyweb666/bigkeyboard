@@ -19,12 +19,42 @@ import Foundation
 /// 讀音檔、開音訊都在背景做（2026-11-25 手感審查：在主執行緒做的話，叫出鍵盤要多等一百多毫秒）。
 /// 還沒好的時候 play 回傳 false，呼叫的人改播系統按鍵聲；音檔讀一次就留著，同一套不重讀。
 /// 音訊類別用 ambient：跟別的 App 正在放的音樂混著放、不打斷；手機切靜音就不響。
-/// 音量跟著手機的媒體音量（以前用系統音效時跟著鈴聲音量）
+/// 音量跟著手機的媒體音量（以前用系統音效時跟著鈴聲音量），再乘上設定頁的「按鍵聲音量」（gain）。
+///
+/// 2026-12-09 多米錄影對照另一個鍵盤：豆鍵每一聲峰值 -1.4 dBFS、有削頂，比另一個鍵盤大 50 dB 以上
+/// （.vibe/手感對照-2026-12-09/豆鍵對嗒奇-影片分析.md；那段是已經拿掉的「復古」）。改了四件事：
+/// 1. 總音量預設 -12 dB（KeySoundVolume），設定頁可以拉。
+/// 2. 疊在一起不超過滿刻度：每一聲開播前，先算其他還在響的那幾聲現在最大可能多大聲，
+///    這一聲只拿剩下的空間（allowedVolume(for:wanted:replacing:at:)）。
+/// 3. 機械鍵盤八套讀檔時把 40 毫秒後的低頻尾巴淡掉，80 毫秒截掉（trim）。
+/// 4. 彈回聲再小 4 dB（releaseGain）。
 final class KeySoundPlayer {
+    /// 讀進來的一聲
+    private struct Sound {
+        let buffer: AVAudioPCMBuffer
+        /// 第 k 格是「從第 k 個 tailBlock 開始到結尾」最大的峰值：算這一聲播到一半時最多還會多大聲用的
+        let tail: [Float]
+    }
+
+    /// 一個播放器正在響的那一聲
+    private struct Sounding {
+        let start: CFTimeInterval
+        let volume: Float
+        let tail: [Float]
+
+        /// 現在起這一聲最多還會多大聲（已經乘上音量）
+        func peak(at now: CFTimeInterval) -> Float {
+            // 開播的時間點只抓得到排進去的那一刻，真的被混音要再晚一點：少算經過的時間，寧可估大聲
+            let elapsed = now - start - KeySoundPlayer.renderSlack
+            let block = elapsed > 0 ? Int(elapsed / KeySoundPlayer.tailBlock) : 0
+            return block < tail.count ? volume * tail[block] : 0
+        }
+    }
+
     /// 已經開好、可以播的東西
     private struct Playable {
         let voices: [AVAudioPlayerNode]
-        let sounds: [Pool: [AVAudioPCMBuffer]]
+        let sounds: [Pool: [Sound]]
     }
 
     /// 一下按鍵的兩聲
@@ -48,13 +78,32 @@ final class KeySoundPlayer {
     private static let volumeJitter: ClosedRange<Float> = 0.84 ... 1
     /// 量多大聲時只看開頭這麼長（秒）：按鍵聲的份量都在撞擊後這一小段，尾巴長短不該算進去
     private static let loudnessWindow = 0.03
-    /// 小聲的放大時，峰值最多到多少，免得破音
+    /// 小聲的放大時，峰值最多到多少（-0.4 dBFS）。
+    /// 2026-12-09 檢討過、不改：削頂是總音量沒壓、疊加沒擋，跟這裡無關。現在一聲的峰值再大，
+    /// 也會先乘上 gain（預設 -12 dB），疊加時 allowedVolume(for:wanted:replacing:at:) 也是拿對齊後的真實峰值算。
+    /// 改成 -3 dBFS（音檔原本的峰值、不准放大）的話，同一套裡大小聲的差會從 2 dB 內變成最多 4.5 dB，
+    /// 又回到忽大忽小
     private static let peakLimit: Float = 0.95
+    /// 彈回聲再小 4 dB（音檔裡已經比按下聲小 6 dB）：多米嫌糊，按下那一聲才是主角
+    private static let releaseGain: Float = 0.631
+    /// 幾聲疊在一起時，加起來的峰值最多到這裡（-1 dBFS）。不抓滿刻度：
+    /// 音檔是 44.1 kHz，手機喇叭多半是 48 kHz，混音器換取樣率時尖峰會比取樣點高一點點
+    private static let ceiling: Float = 0.89
+    /// 算「還剩多大聲」時一格多長（秒）
+    private static let tailBlock = 0.005
+    /// 排進去到真的被混音，最多晚這麼久（秒）。比 ioBufferSeconds 大很多：系統不一定照給
+    private static let renderSlack = 0.02
+    /// 切尾巴：開頭這麼長照原樣（秒），之後淡出，到 trimEnd 整個沒聲音、截掉
+    private static let trimHold = 0.04
+    private static let trimEnd = 0.08
     /// 聲音從送出到喇叭的緩衝（秒）：越短越跟手。系統不一定照給，給多少用多少
     private static let ioBufferSeconds = 0.005
     /// 兩次按下隔多久以上（秒），輸出端的時間一格都沒走才算卡住。
     /// 播放器在跑時每 5～20 毫秒就走一段
     private static let stallGap = 0.25
+
+    /// 設定頁的「按鍵聲音量」，乘在每一聲上（主執行緒用）。叫出鍵盤、試聽前由呼叫的人設好
+    var gain = KeySoundVolume.defaultGain
 
     // 主執行緒用的。playable 有東西時背景一定沒在動播放器，主執行緒才可以碰它
     private var playable: Playable?
@@ -67,6 +116,8 @@ final class KeySoundPlayer {
     private var wantedBundle = Bundle.main
     private var nextVoice = 0
     private var lastIndex: [Pool: Int] = [:]
+    /// 每個播放器上一次播的那一聲（跟 voices 同一個順序）
+    private var sounding = [Sounding?](repeating: nil, count: KeySoundPlayer.voiceCount)
     private var observers: [NSObjectProtocol] = []
     /// 鍵盤用的才記按鍵聲紀錄（KeySoundStats），App 試聽不記
     private let recordsStats: Bool
@@ -83,7 +134,7 @@ final class KeySoundPlayer {
     private var voices: [AVAudioPlayerNode] = []
     /// 播放器接到混音器用的格式：第一個讀到的音檔的格式（產生音檔的程式都輸出 44.1 kHz 單聲道）
     private var format: AVAudioFormat?
-    private var sounds: [Pool: [AVAudioPCMBuffer]] = [:]
+    private var sounds: [Pool: [Sound]] = [:]
     private var loadedPack: String?
 
     /// recordsStats：鍵盤傳 true，每次叫出記一筆按鍵聲紀錄
@@ -178,10 +229,13 @@ final class KeySoundPlayer {
         }
         lastIndex[pool] = index
         let voice = voices[nextVoice]
+        let wanted = Float.random(in: Self.volumeJitter) * gain * (stroke == .up ? Self.releaseGain : 1)
+        let now = CACurrentMediaTime()
+        voice.volume = allowedVolume(for: list[index], wanted: wanted, replacing: nextVoice, at: now)
+        sounding[nextVoice] = Sounding(start: now, volume: voice.volume, tail: list[index].tail)
         nextVoice = (nextVoice + 1) % voices.count
-        voice.volume = Float.random(in: Self.volumeJitter)
         // 輪到的播放器如果還在響好幾下之前的那一聲，直接蓋掉，新的這一聲不排隊
-        voice.scheduleBuffer(list[index], at: nil, options: .interrupts)
+        voice.scheduleBuffer(list[index].buffer, at: nil, options: .interrupts)
         if !voice.isPlaying {
             voice.play()
         }
@@ -226,6 +280,23 @@ final class KeySoundPlayer {
         return true
     }
 
+    /// 這一聲能給多大聲：想要 wanted，但跟其他還在響的加起來，峰值不能超過 ceiling。
+    /// 用加法估（假設每一聲的尖峰剛好疊在同一點、同一個方向），實際只會更小；
+    /// 排進去到真的開始播不超過 renderSlack 的話，就一定不會削頂。
+    /// 不壓已經在響的那幾聲（中途改音量會有爆音），只讓新的這一聲讓；
+    /// 音量 -12 dB 時一聲峰值 0.18～0.24，要四、五聲的尖峰同時都還在才會讓。
+    /// 電腦模擬每秒 10～20 下：-12 dB 一聲都沒讓，滑桿拉到最大 -6 dB 時兩萬聲讓了 51 聲
+    /// 沒用系統的限幅器（AVAudioUnitEffect 的 PeakLimiter）：本機編不了、量不到它會不會讓聲音晚幾毫秒，
+    /// 鍵盤擴充記憶體又緊；這裡只是加減乘除，不多一個音訊單元
+    private func allowedVolume(for sound: Sound, wanted: Float, replacing index: Int, at now: CFTimeInterval) -> Float {
+        var others: Float = 0
+        for (other, playing) in sounding.enumerated() where other != index {
+            others += playing?.peak(at: now) ?? 0
+        }
+        guard let loudest = sound.tail.first, loudest > 0 else { return wanted }
+        return min(wanted, max(0, Self.ceiling - others) / loudest)
+    }
+
     /// 背景讀音檔、開播放器，好了才交給主執行緒用
     private func prepare(then done: (() -> Void)? = nil) {
         turn += 1
@@ -237,6 +308,7 @@ final class KeySoundPlayer {
         if rebuild {
             stats?.rebuilt += 1
         }
+        sounding = [Sounding?](repeating: nil, count: Self.voiceCount)
         let (turn, pack, bundle) = (turn, wantedPack, wantedBundle)
         queue.async {
             if rebuild {
@@ -269,6 +341,8 @@ final class KeySoundPlayer {
     }
 
     private func read(_ pack: String, from bundle: Bundle) {
+        var pools: [Pool: [AVAudioPCMBuffer]] = [:]
+        let shortensTail = KeySoundStyle(rawValue: pack)?.shortensTail ?? false
         for url in Self.files(for: pack, in: bundle) {
             guard let buffer = Self.readBuffer(url) else { continue }
             if format == nil {
@@ -276,10 +350,14 @@ final class KeySoundPlayer {
             }
             // 一組播放器只接一種格式，跟第一個不一樣的不播
             guard buffer.format == format else { continue }
-            sounds[Self.pool(for: url.lastPathComponent), default: []].append(buffer)
+            if shortensTail {
+                Self.trim(buffer)
+            }
+            pools[Self.pool(for: url.lastPathComponent), default: []].append(buffer)
         }
-        for list in sounds.values {
+        for (pool, list) in pools {
             Self.level(list)
+            sounds[pool] = list.map { Sound(buffer: $0, tail: Self.tailPeaks($0)) }
         }
     }
 
@@ -296,6 +374,27 @@ final class KeySoundPlayer {
             return nil
         }
         return buffer
+    }
+
+    /// 切尾巴：開頭 trimHold 照原樣，接著照 cos² 淡出，到 trimEnd 剛好沒聲音，後面截掉。
+    /// 2026-12-09 量新九套：撞擊和觸底都在開頭 20 毫秒內（之後的小撞擊比主峰小 12 dB 以上），
+    /// 30 毫秒後剩下的八成以上是 300 Hz 以下的嗡聲；輕脆、喀啦、低沉、喀噠最長拖到 0.4 秒，快打時跟下一聲糊在一起。
+    /// 留 40 毫秒不碰撞擊本身：輕脆少掉約兩成能量、喀啦約一成八，其他幾套在 3% 以內，啵啵本來就只有 30 毫秒
+    private static func trim(_ buffer: AVAudioPCMBuffer) {
+        let rate = buffer.format.sampleRate
+        let hold = Int(rate * trimHold)
+        let end = Int(rate * trimEnd)
+        let count = Int(buffer.frameLength)
+        guard count > hold else { return }
+        let last = min(count, end)
+        for channel in 0 ..< Int(buffer.format.channelCount) {
+            guard let samples = buffer.floatChannelData?[channel] else { continue }
+            for i in hold ..< last {
+                let fade = cos(Float(i - hold) / Float(end - hold) * .pi / 2)
+                samples[i] *= fade * fade
+            }
+        }
+        buffer.frameLength = AVAudioFrameCount(last)
     }
 
     /// 同一類對齊成一樣大聲：音檔是照峰值對齊的，聽起來大小聲最多差到 9 dB，隨機挑到就忽大忽小。
@@ -332,6 +431,21 @@ final class KeySoundPlayer {
             }
         }
         return (window > 0 ? (sum / Float(window)).squareRoot() : 0, peak)
+    }
+
+    /// 每 tailBlock 一格，這一格開始到結尾最大的峰值（第 0 格就是整聲的峰值），只看第一個聲道
+    private static func tailPeaks(_ buffer: AVAudioPCMBuffer) -> [Float] {
+        guard let samples = buffer.floatChannelData?[0] else { return [] }
+        let count = Int(buffer.frameLength)
+        let block = max(1, Int(buffer.format.sampleRate * tailBlock))
+        var peaks: [Float] = stride(from: 0, to: count, by: block).map { from in
+            (from ..< min(count, from + block)).reduce(Float(0)) { max($0, abs(samples[$1])) }
+        }
+        // 從後面往前，每一格取「自己和後面」最大的
+        for k in peaks.indices.dropLast().reversed() {
+            peaks[k] = max(peaks[k], peaks[k + 1])
+        }
+        return peaks
     }
 
     /// 有音檔才開，回傳開著沒有。播放器第一次開時建好、接上混音器，之後重開只要再按播放
