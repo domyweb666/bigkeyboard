@@ -75,7 +75,8 @@ from make_keysounds import (  # noqa: E402
     write_wav,
 )
 
-# 現有三套（試聽頁拿來對照；只讀檔名和量數字，不動）
+# 原本的三套（試聽頁拿來對照；只讀檔名和量數字，不動）。2026-12-09 九套搬進 App 時這三套從 App 拿掉，
+# 音檔不在了就不對照（old_pack 回 None）
 OLD_DIR = Path("KeyboardExtension/Resources/KeySounds")
 OLD_PACKS = [("clicky", "機械鍵盤・清脆"), ("tactile", "機械鍵盤・厚實"), ("vintage", "機械鍵盤・復古")]
 
@@ -563,7 +564,9 @@ def process(pack, root):
 
 
 def old_pack(code, name):
-    """現有的一套：列檔名、量同樣的數字（只讀）"""
+    """現有的一套：列檔名、量同樣的數字（只讀）。音檔已經不在 App 裡就回 None"""
+    if not any(OLD_DIR.glob(f"keysound-{code}-*.wav")):
+        return None
     groups = {"down": [], "up": [], "fnDown": [], "fnUp": []}
     for path in sorted(OLD_DIR.glob(f"keysound-{code}-*.wav")):
         big = "-fn-" in path.name
@@ -699,7 +702,7 @@ def main():
         c = result["counts"]
         print(f"{pack['slug']} → {pack['code']}：按下 {c['down']}、放開 {c['up']}、"
               f"大鍵按下 {c['fnDown']}、大鍵放開 {c['fnUp']}，{result['total'] / 1024:.0f} KB")
-    old = [old_pack(code, name) for code, name in OLD_PACKS]
+    old = [o for o in (old_pack(code, name) for code, name in OLD_PACKS) if o is not None]
     write_report(root / "報表.md", results, skipped, old)
     inject(root / "試聽.html", {"old": [o["page"] for o in old], "packs": [r["page"] for r in results]})
     print(f"報表在 {root / '報表.md'}")

@@ -1,21 +1,72 @@
-機械鍵盤聲音包的錄音來自 Freesound（https://freesound.org），原作者以 CC0 1.0 釋出，放棄著作權。
-CC0 不要求標示來源，這裡照樣寫上，謝謝錄音的人。
+機械鍵盤聲音包的錄音來自 Mechvibes（https://mechvibes.com）的社群聲音包。
+每一包的授權是上傳者在包頁上選的，2026-12-09 下載當天看到的是：
+前兩包 CC0 1.0（放棄著作權，不要求標示，這裡照樣寫上），其餘 CC BY 4.0（要標示作者）。
+謝謝錄音的人。
 
-機械鍵盤・清脆、機械鍵盤・厚實
-  錄音：StavSounds（https://freesound.org/people/StavSounds/）
-  來源：「Mechanical Keyboards」pack
-        https://freesound.org/people/StavSounds/packs/42151/
-  用到：Keyboard_Clicky_1～19（清脆）、Keyboard_Tactile_1～15（厚實）
+機械鍵盤・低沉
+  原名：Thocky Keyboard
+  上傳者：Nqdv
+  來源：https://mechvibes.com/sound-packs/thocky-keyboard
+  授權：CC0 1.0
 
-機械鍵盤・復古
-  錄音：jim-ph（https://freesound.org/people/jim-ph/）
-  來源：「vintage keyboard」pack
-        https://freesound.org/people/jim-ph/packs/12363/
-  用到：keyboard5、Vintage Keyboard 1～4
+機械鍵盤・奶油
+  原名：ASMR KEYBOARD
+  上傳者：Angel Lozano
+  來源：https://mechvibes.com/sound-packs/asmr-keyboard-2
+  授權：CC0 1.0
 
-有修改：轉成單聲道 44.1 kHz 16 bit wav、音量拉齊、切掉頭尾的空白、尾巴加淡出；
-每個錄音切成「按下去」「彈回來」兩段，分開播；
-另外每套取三個降四個半音，給空白、刪除、換行這些鍵用。
+機械鍵盤・綿密
+  原名：Creamy Legendary
+  上傳者：502
+  來源：https://mechvibes.com/sound-packs/creamy-legendary
+  授權：CC BY 4.0
+
+機械鍵盤・喀噠
+  原名：mk2 blue switch
+  上傳者：Ersin Vapur
+  來源：https://mechvibes.com/sound-packs/mk2-blue-switch
+  授權：CC BY 4.0
+
+機械鍵盤・輕脆
+  原名：clicky first sound pack
+  上傳者：NERF MAN
+  來源：https://mechvibes.com/sound-packs/clicky-first-sound-pack
+  授權：CC BY 4.0
+
+機械鍵盤・爽脆
+  原名：MAD60 HE
+  上傳者：xevly
+  來源：https://mechvibes.com/sound-packs/mad60-he
+  授權：CC BY 4.0
+
+機械鍵盤・啵啵
+  原名：Verve68 HE
+  上傳者：a1. ☆
+  來源：https://mechvibes.com/sound-packs/verve68-he
+  授權：CC BY 4.0
+
+機械鍵盤・喀啦
+  原名：Huntsman mini
+  上傳者：aji mosant
+  來源：https://mechvibes.com/sound-packs/huntsman-mini
+  授權：CC BY 4.0
+
+老電腦嗶聲
+  原名：ATARIST.WAV
+  上傳者：davc
+  來源：https://mechvibes.com/sound-packs/atarist-wav
+  授權：CC BY 4.0
+
+有修改（每一包都是）：
+照包裡的設定把長音檔切成一顆一顆鍵的聲音，只取字母、數字、標點和空白、Enter、Backspace；
+同一聲只留一個，一般鍵最多留 20 個；轉成單聲道 44.1 kHz 16 bit wav；
+開頭切到撞擊聲前 1 毫秒、尾巴加淡出、一聲最長 0.4 秒；
+按下聲和放開聲分開（包裡沒有放開聲的，從同一段錄音切出第二個撞擊聲）；
+按下聲峰值拉到 -3 dB、放開聲 -9 dB；播放時再把同一類的音量對齊。
+選單上的名字是豆鍵另取的，跟原作者無關，原作者也沒有替豆鍵背書。
 
 CC0 1.0 Universal 全文：
 https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+CC BY 4.0（姓名標示 4.0 國際）全文：
+https://creativecommons.org/licenses/by/4.0/legalcode

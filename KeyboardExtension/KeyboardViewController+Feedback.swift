@@ -41,19 +41,21 @@ extension KeyboardViewController {
             UIDevice.current.playInputClick()
         case .distinct:
             AudioServicesPlaySystemSound(systemSound)
-        case .crisp, .thick, .vintage, .beans, .woodblock, .typewriter, .laptop:
+        case .off:
+            break
+        default:
+            // 其餘都是聲音包（KeySoundStyle.pack 不是 nil）。
             // 這一套的音檔沒包進來、播放器還沒在背景開好、或開不起來，就退回系統的按鍵聲，不要變成沒聲音
             if !Self.keySoundPlayer.play(.down, bigKey: bigKey) {
                 UIDevice.current.playInputClick()
             }
-        case .off:
-            break
         }
     }
 
     /// 手指離開鍵的那一下：機械鍵盤聲音包播鍵「彈回來」的聲音。
     /// 真的鍵盤按下、放開各響一聲，兩聲隔多久看手指按多久；其他按鍵聲放開不出聲。
-    /// 豆子、木魚、打字機、筆電這幾套沒有彈回聲的音檔，play 找不到就不播
+    /// 豆子、木魚、打字機、筆電、綿密、老電腦嗶聲這幾套沒有彈回聲的音檔，
+    /// play 找不到就不播
     func playKeyReleaseSound(for spec: KeySpec) {
         guard keySound.pack != nil else { return }
         Self.keySoundPlayer.play(.up, bigKey: !KeyboardView.isCharacterKey(spec))
