@@ -261,11 +261,13 @@ final class KeyboardViewController: UIInputViewController {
         coordinator.animate(alongsideTransition: { _ in self.applyHeight() })
     }
 
-    /// App 裡換了主題：重建鍵面，其他已經畫好的東西重新上色
+    /// App 裡換了主題、開關了鍵帽立體感：重建鍵面，其他已經畫好的東西重新上色
     private func applyTheme() {
         let saved = KeyboardTheme.saved
-        guard saved != SamsungTheme.theme else { return }
+        let raised = KeyDepthSetting.isOn
+        guard saved != SamsungTheme.theme || raised != SamsungTheme.raisedKeys else { return }
         SamsungTheme.theme = saved
+        SamsungTheme.raisedKeys = raised
         showMode()
         candidateBar.applyTheme()
     }

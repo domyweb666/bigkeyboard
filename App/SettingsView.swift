@@ -1,13 +1,16 @@
 import SwiftUI
 
 /// 設定：照《蔬菜家族 App 共用基本元素規格》的標準結構排——
-/// 豆鍵自己的（空白鍵、按鍵震動、按鍵聲）→ 一般 → 資料（DataSettingsSection）→ 購買 → 支援 → 關於 → 版本頁尾。
+/// 豆鍵自己的（空白鍵、按鍵震動、鍵帽立體感、按鍵聲）→ 一般 → 資料（DataSettingsSection）→
+/// 購買 → 支援 → 關於 → 版本頁尾。
 /// 值沒填（VeggieConfig 是 nil）的那一列整列隱藏
 struct SettingsView: View {
     @AppStorage(SpaceKeySetting.storageKey, store: SpaceKeySetting.defaults)
     private var spaceSelectsFirstCandidate = false
     @AppStorage(KeyHapticSetting.storageKey, store: SpaceKeySetting.defaults)
     private var keyHaptics = false
+    @AppStorage(KeyDepthSetting.storageKey, store: SpaceKeySetting.defaults)
+    private var raisedKeys = false
     @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
     private var keySound = KeySoundStyle.system
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
@@ -70,6 +73,8 @@ struct SettingsView: View {
     private var keySection: some View {
         DomySection("按鍵") {
             VeggieToggleRow(icon: "iphone.radiowaves.left.and.right", title: "按鍵震動", isOn: $keyHaptics)
+            DomyDivider()
+            VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
             DomyDivider()
             Menu {
                 Picker("按鍵聲", selection: $keySound) {

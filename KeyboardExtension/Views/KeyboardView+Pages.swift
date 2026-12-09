@@ -23,7 +23,8 @@ extension KeyboardView {
             pages.removeAll()
             pagesTheme = SamsungTheme.theme
         }
-        let signature = Self.signature(of: rows)
+        // 鍵帽立體感開、關建出來的鍵不一樣：各算各的，換了設定就建新的
+        let signature = Self.signature(of: rows) + (SamsungTheme.raisedKeys ? "\u{1C}raised" : "")
         if let i = pages.firstIndex(where: { $0.signature == signature }) {
             let page = pages.remove(at: i)
             pages.append(page)
@@ -36,6 +37,14 @@ extension KeyboardView {
             table[b] = spec
             keys.append(b)
             return b
+        }
+        if SamsungTheme.raisedKeys {
+            // 立體鍵帽：每排底下留側邊的高度，鍵帽矮這麼多；整顆鍵（鍵帽＋側邊）佔的位置跟平的一樣
+            for stack in stacks {
+                stack.isLayoutMarginsRelativeArrangement = true
+                stack.insetsLayoutMarginsFromSafeArea = false
+                stack.layoutMargins = UIEdgeInsets(top: 0, left: 0, bottom: SamsungTheme.keyEdgeHeight, right: 0)
+            }
         }
         let page = Page(signature: signature, rows: stacks, buttons: keys, specs: table)
         pages.append(page)

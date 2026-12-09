@@ -85,6 +85,17 @@ enum SamsungTheme {
     static let keySinkSeconds: TimeInterval = 0.04
     static let keyRiseSeconds: TimeInterval = 0.1
 
+    // 立體鍵帽（App 設定頁「鍵帽立體感」；手感參數，真機調）
+
+    /// 開著沒有。鍵盤每次叫出來時重讀（KeyboardViewController.applyTheme）
+    static var raisedKeys = KeyDepthSetting.isOn
+    /// 鍵帽底下露出的側邊高度。鍵帽矮這麼多，整顆鍵（鍵帽＋側邊）佔的位置跟平的一樣
+    static let keyEdgeHeight: CGFloat = 4
+    /// 按到底鍵帽往下走多少，側邊剩 keyEdgeHeight − keyTravel
+    static let keyTravel: CGFloat = 3
+    /// 側邊的顏色：鍵色的亮度乘這個
+    static let keyEdgeBrightness: CGFloat = 0.78
+
     // 按住空白鍵拖游標（手感參數，真機調）
 
     /// 左右拖這麼多 pt 移一個字（慢慢拖時）

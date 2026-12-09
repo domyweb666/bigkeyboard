@@ -37,7 +37,10 @@ final class KeyButton: UIControl {
     /// 按下時鍵帽縮小、往下沉，放開彈回來。鍵盤上的鍵才開；候選字、剪貼簿那些按鈕只換底色
     var sinksWhenPressed = false
     /// 鍵帽現在是壓下去的樣子（只有 sinksWhenPressed 的鍵會記）
-    private var looksPressed = false
+    private(set) var looksPressed = false
+    /// 立體鍵帽：底下多一條側邊，按下時鍵帽往下走、側邊收起來（KeyButton+Raised.swift）。
+    /// 建鍵時在指定 normalColor 之前設好：側邊是指定鍵色時跟著畫上去的
+    var raised = false
 
     var normalColor: UIColor = SamsungTheme.keyWhite {
         didSet {
@@ -112,9 +115,7 @@ final class KeyButton: UIControl {
 
     override func traitCollectionDidChange(_ previous: UITraitCollection?) {
         super.traitCollectionDidChange(previous)
-        if layer.shadowOpacity > 0 {
-            layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0.35 : 0.12
-        }
+        refreshEdge()
     }
 
     override func layoutSubviews() {
@@ -315,13 +316,14 @@ final class KeyButton: UIControl {
 
 extension KeyButton {
     /// 鍵沒被按下時的位置（換成 view 的座標）。按下時鍵帽會縮小下沉，
-    /// 算手指落點、擺泡泡都要用這個；用 convert(bounds, to:) 會拿到縮小後的
+    /// 算手指落點、擺泡泡都要用這個；用 convert(bounds, to:) 會拿到縮小後的。
+    /// 立體鍵帽連底下的側邊一起算：整顆鍵佔的位置跟平的一樣，落點的判定不變
     func restFrame(in view: UIView) -> CGRect {
         let rest = CGRect(
             x: center.x - bounds.width / 2,
             y: center.y - bounds.height / 2,
             width: bounds.width,
-            height: bounds.height
+            height: bounds.height + (raised ? SamsungTheme.keyEdgeHeight : 0)
         )
         return superview?.convert(rest, to: view) ?? rest
     }
@@ -336,11 +338,18 @@ extension KeyButton {
                 layer.removeAnimation(forKey: "backgroundColor")
             }
             backgroundColor = color
+            if raised {
+                refreshEdge()
+            }
             return
         }
         looksPressed = pressed
+        let seconds = pressed ? SamsungTheme.keySinkSeconds : SamsungTheme.keyRiseSeconds
+        if raised {
+            moveEdge(pressed: pressed, seconds: seconds)
+        }
         UIView.animate(
-            withDuration: pressed ? SamsungTheme.keySinkSeconds : SamsungTheme.keyRiseSeconds,
+            withDuration: seconds,
             delay: 0,
             options: [.allowUserInteraction, .beginFromCurrentState, .curveEaseOut]
         ) {
@@ -349,8 +358,12 @@ extension KeyButton {
         }
     }
 
-    /// 壓到底的樣子：整顆縮小，底邊留在原地再往下一點，看起來是從上面被壓下去
+    /// 壓到底的樣子。平的：整顆縮小，底邊留在原地再往下一點，看起來是從上面被壓下去；
+    /// 立體的：鍵帽不縮，往下走一段，側邊同時收起來（moveEdge），整顆鍵的底邊不動
     private var sunkTransform: CGAffineTransform {
+        if raised {
+            return CGAffineTransform(translationX: 0, y: SamsungTheme.keyTravel)
+        }
         let scale = SamsungTheme.keySinkScale
         let down = bounds.height * (1 - scale) / 2 + SamsungTheme.keySinkPoints
         return CGAffineTransform(translationX: 0, y: down).scaledBy(x: scale, y: scale)
