@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>豆鍵 成就原型</title>
+<style>
+:root{
+  --page:#E7E7EA; --canvas:#F5F5F7; --surface:#FFFFFF; --muted:#EFEBE3; --sep:#E5E1D8; --border:#D8D3C8;
+  --t1:#1D1D1F; --t2:#66666D; --t3:#A1A1A6;
+  --accent:#4F6B57; --on-accent:#FFFFFF; --strong:#3F5746; --soft:#E3ECE5; --tint:#F4F8F5; --bright:#9DC2A5;
+  --danger:#C4372C; --sil:#26282A; --sil-ink:#FFFFFF; --sh:25,22,20; --bezel:#1B1B1D; --switch-off:#E9E9EA;
+}
+:root[data-theme="dark"]{
+  --page:#0C0C0E; --canvas:#000000; --surface:#1C1C1E; --muted:#2C2C2E; --sep:#38383A; --border:#48484A;
+  --t1:#F5F5F7; --t2:#A1A1A8; --t3:#636366;
+  --accent:#9DC2A5; --on-accent:#12251A; --strong:#BFD9C4; --soft:#22322A; --tint:#141B17; --bright:#9DC2A5;
+  --danger:#FF6B5E; --sil:#3B3E41; --sil-ink:#E8E8EA; --sh:0,0,0; --bezel:#2A2A2D; --switch-off:#39393D;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --page:#0C0C0E; --canvas:#000000; --surface:#1C1C1E; --muted:#2C2C2E; --sep:#38383A; --border:#48484A;
+    --t1:#F5F5F7; --t2:#A1A1A8; --t3:#636366;
+    --accent:#9DC2A5; --on-accent:#12251A; --strong:#BFD9C4; --soft:#22322A; --tint:#141B17; --bright:#9DC2A5;
+    --danger:#FF6B5E; --sil:#3B3E41; --sil-ink:#E8E8EA; --sh:0,0,0; --bezel:#2A2A2D; --switch-off:#39393D;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page);color:var(--t1);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei","Heiti TC",sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== 手機框外的工具列 ===== */
+.tools{max-width:760px;margin:0 auto;padding:14px 12px 6px;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;align-items:center;font-size:14px}
+.tools h1{flex-basis:100%;margin:0;text-align:center;font-size:16px;font-weight:700}
+.grp{display:flex;align-items:center;gap:6px}
+.grp>span{color:var(--t2)}
+.seg{display:flex;background:var(--muted);border-radius:999px;padding:3px}
+.seg button{padding:6px 12px;border-radius:999px;color:var(--t2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--t1);font-weight:600;box-shadow:0 1px 3px rgba(var(--sh),.14)}
+.act{padding:8px 14px;border-radius:12px;background:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 3px 0 var(--strong)}
+.act.ghost{background:var(--muted);color:var(--t1);box-shadow:0 3px 0 var(--border)}
+.say{flex-basis:100%;margin:0;text-align:center;color:var(--t2);font-size:13px;line-height:1.5;min-height:20px}
+.fit{margin:10px auto 0;position:relative}
+.foot{max-width:640px;margin:14px auto 24px;padding:0 16px;text-align:center;color:var(--t2);font-size:12px;line-height:1.6}
+
+/* ===== 手機 ===== */
+.phone{width:402px;height:874px;position:absolute;left:0;top:0;transform-origin:0 0;border-radius:56px;background:var(--canvas);overflow:hidden;box-shadow:0 0 0 9px var(--bezel),0 24px 50px rgba(0,0,0,.22);
+  font-size:21px;line-height:31px}
+.island{position:absolute;top:11px;left:138px;width:126px;height:37px;border-radius:20px;background:#000;z-index:60;pointer-events:none}
+.view{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:92px 20px 130px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.view::-webkit-scrollbar{display:none}
+.view[hidden]{display:none}
+.title{font-size:38px;line-height:46px;font-weight:700;margin:0 0 16px;letter-spacing:.2px}
+.h3{font-size:24px;line-height:30px;font-weight:600;margin:0}
+.sec{margin-top:26px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px;margin-bottom:10px}
+.sec-head small{font-size:17px;color:var(--t2);font-weight:400}
+.card{background:var(--surface);border-radius:20px}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 16px;width:100%;text-align:left}
+.row+.row{border-top:1px solid var(--sep)}
+.row .i{color:var(--accent)}
+.row .grow{flex:1;min-width:0}
+.row .val{color:var(--t2);font-size:19px}
+.row .chev{color:var(--t3);width:18px;height:18px}
+.sw{width:51px;height:31px;border-radius:999px;background:var(--switch-off);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw[aria-checked="true"]{background:var(--accent)}
+.sw[aria-checked="true"]::after{transform:translateX(20px)}
+.pill{display:inline-block;font-size:14px;line-height:20px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--soft);color:var(--strong)}
+.note{font-size:17px;line-height:23px;color:var(--t2)}
+.btn{display:block;width:100%;min-height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:21px;box-shadow:0 4px 0 var(--strong)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 var(--strong)}
+.btn.sub{background:var(--muted);color:var(--t1);box-shadow:0 3px 0 var(--border)}
+
+/* 分頁列 */
+.tabbar{position:absolute;left:51px;bottom:12px;width:300px;height:64px;padding:6px;display:flex;gap:4px;background:var(--surface);border-radius:999px;box-shadow:0 8px 12px rgba(var(--sh),.10);z-index:20}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:999px;font-size:13px;line-height:16px;font-weight:500;position:relative}
+.tabbar button[aria-selected="true"]{background:var(--soft);color:var(--strong);font-weight:600}
+.dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--surface)}
+.tabbar .dot{top:7px;right:17px}
+.fade{position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(to bottom,transparent,var(--canvas) 62%);pointer-events:none;z-index:10}
+
+/* 入口 A：設定頁上面的成就區 */
+.strip{display:flex;gap:10px;overflow-x:auto;padding:14px 14px 10px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.mini{flex:none;width:128px;padding:6px 6px 10px;border-radius:16px;background:var(--tint);text-align:center;position:relative}
+.mini b{display:block;font-size:17px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini span{display:block;font-size:14px;line-height:18px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.newtag{position:absolute;top:8px;right:8px;font-size:13px;line-height:18px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--accent);color:var(--on-accent)}
+
+/* 入口 B：字典頁標題右邊的鍵帽鈕 */
+.thead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.thead .title{margin:0}
+.roundbtn{width:48px;height:48px;border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--accent);box-shadow:0 4px 9px rgba(var(--sh),.08);position:relative}
+.roundbtn .dot{top:1px;right:1px}
+.search{display:flex;align-items:center;gap:8px;height:48px;padding:0 14px;border-radius:12px;background:var(--surface);color:var(--t3);font-size:19px}
+.status{display:flex;align-items:center;gap:10px;margin-top:12px;padding:12px 16px;border-radius:16px;background:var(--tint);border:1px solid var(--soft);font-size:19px;line-height:26px;color:var(--strong)}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.status em{font-style:normal;margin-left:auto;color:var(--t2);font-size:17px;white-space:nowrap}
+.fa{margin-top:12px;padding:18px;border-radius:20px;background:var(--tint);border:1px solid var(--soft)}
+.fa h4{margin:8px 0 6px;font-size:24px;line-height:30px;font-weight:600}
+.fa p{margin:0 0 14px;font-size:19px;line-height:27px}
+.word{display:flex;align-items:center;gap:10px;padding:10px 16px}
+.word+.word{border-top:1px solid var(--sep)}
+.word b{font-size:24px;font-weight:500}
+.word span{font-size:17px;color:var(--t2)}
+.word .pill{margin-left:auto;background:var(--muted);color:var(--t2)}
+
+/* ===== 所有成就 ===== */
+.sheet{position:absolute;inset:0;z-index:30;background:var(--canvas);transition:transform .34s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.sheet.fromRight{transform:translateX(104%)}
+.sheet.fromBottom{transform:translateY(104%)}
+.sheet.open{transform:none}
+.nav{position:absolute;left:0;right:0;top:0;height:100px;padding:54px 12px 0;display:flex;align-items:center;justify-content:space-between;z-index:5;background:linear-gradient(to bottom,var(--canvas) 70%,transparent)}
+.nav button{display:flex;align-items:center;gap:2px;min-height:44px;padding:0 8px;color:var(--strong);font-size:21px}
+.sheet .view{padding-top:104px;padding-bottom:60px}
+.score{display:flex;align-items:baseline;gap:8px;margin:2px 4px 0}
+.score b{font-size:72px;line-height:76px;font-weight:700;letter-spacing:-1px}
+.score span{font-size:26px;font-weight:700;color:var(--t2)}
+.score-sub{margin:2px 4px 0;font-size:17px;line-height:23px;color:var(--t2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.badge{position:relative;display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 10px 14px;border-radius:20px;background:var(--surface);text-align:center;min-height:214px}
+.badge:active{transform:scale(.97)}
+.badge b{font-size:20px;line-height:26px;font-weight:600;margin-top:-2px}
+.badge span{font-size:16px;line-height:21px;color:var(--t2);margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.badge.locked b{color:var(--t2)}
+.gate{padding:18px;border-radius:20px;background:var(--tint);border:1px solid var(--soft)}
+.gate h4{margin:8px 0 6px;font-size:24px;line-height:30px;font-weight:600}
+.gate p{margin:0 0 14px;font-size:19px;line-height:27px}
+.gate .two{display:flex;gap:10px}
+.gate .ghosts{display:flex;align-items:center;gap:2px;margin:-4px 0 8px -6px}
+.gate .ghosts em{font-style:normal;font-size:17px;color:var(--t2);margin-left:6px}
+.stat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 16px;font-size:19px;line-height:26px}
+.stat+.stat{border-top:1px solid var(--sep)}
+.stat b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ===== 詳情：可以轉的大鍵帽 ===== */
+.detail{position:absolute;inset:0;z-index:40;background:var(--canvas);display:flex;flex-direction:column;align-items:center;padding:86px 24px 34px;opacity:0;pointer-events:none;transition:opacity .22s}
+.detail.open{opacity:1;pointer-events:auto}
+.detail::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 56%,var(--glow,transparent),transparent 62%);opacity:.5;pointer-events:none}
+.when{position:relative;font-size:17px;line-height:22px;font-weight:600;padding:7px 16px;border-radius:999px;background:var(--surface);color:var(--t2);box-shadow:0 4px 9px rgba(var(--sh),.06)}
+.detail h2{position:relative;margin:18px 0 6px;font-size:36px;line-height:44px;font-weight:700;text-align:center}
+.detail p.cond{position:relative;margin:0;font-size:20px;line-height:28px;color:var(--t2);text-align:center;min-height:56px}
+.stage{position:relative;flex:1;width:100%;min-height:300px;display:grid;place-items:center;perspective:900px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.ground{position:absolute;left:50%;top:50%;width:230px;height:46px;margin:112px 0 0 -115px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.26),rgba(0,0,0,0));pointer-events:none}
+.cap{position:relative;width:220px;height:220px;transform-style:preserve-3d;transform-origin:110px 110px 38px;--cap:#B9D7A0;--ink:#1E2B12}
+.cap>div{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--cap);filter:brightness(var(--b,1))}
+.f-top{left:28px;top:28px;width:164px;height:164px;border-radius:24px;transform:translateZ(76px);display:grid;place-items:center;overflow:hidden;color:var(--ink);font-size:96px;line-height:1;font-weight:700}
+.f-top::before{content:"";position:absolute;inset:11px;border-radius:17px;background:linear-gradient(155deg,rgba(255,255,255,.26),rgba(255,255,255,0) 55%,rgba(0,0,0,.07))}
+.f-top .gloss{position:absolute;inset:0;opacity:var(--gloss,.4);background:
+  radial-gradient(circle at var(--hx,30%) var(--hy,26%),rgba(255,255,255,.85),rgba(255,255,255,0) 44%),
+  linear-gradient(118deg,rgba(255,255,255,0) calc(var(--sx,50%) - 16%),rgba(255,255,255,.42) var(--sx,50%),rgba(255,255,255,0) calc(var(--sx,50%) + 16%))}
+.f-top .legend{position:relative}
+.f-plug{left:29px;top:29px;width:162px;height:162px;transform:translateZ(74px)}
+.f-front{left:0;top:139px;width:220px;height:81px;transform-origin:50% 100%;transform:rotateX(-69.78deg);clip-path:polygon(28px 0,192px 0,100% 100%,0 100%)}
+.f-back{left:0;top:0;width:220px;height:81px;transform-origin:50% 0;transform:rotateX(69.78deg);clip-path:polygon(0 0,100% 0,192px 100%,28px 100%)}
+.f-left{left:0;top:0;width:81px;height:220px;transform-origin:0 50%;transform:rotateY(-69.78deg);clip-path:polygon(0 0,100% 28px,100% 192px,0 100%)}
+.f-right{left:139px;top:0;width:81px;height:220px;transform-origin:100% 50%;transform:rotateY(69.78deg);clip-path:polygon(0 28px,100% 0,100% 100%,0 192px)}
+.f-bottom{left:0;top:0;width:220px;height:220px;border-radius:6px;transform:rotateY(180deg);display:grid;place-items:center}
+.f-bottom::before{content:"";position:absolute;inset:16px;border-radius:14px;background:rgba(0,0,0,.34)}
+.f-bottom i{position:relative;width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.f-bottom i::before,.f-bottom i::after{content:"";position:absolute;background:rgba(0,0,0,.55);border-radius:2px}
+.f-bottom i::before{width:38px;height:11px}
+.f-bottom i::after{width:11px;height:38px}
+.cap.locked{--cap:var(--sil);--ink:var(--sil-ink)}
+.hint{position:relative;font-size:16px;line-height:22px;color:var(--t3);margin:0 0 14px}
+.dbar{position:relative;display:flex;gap:12px;width:100%}
+.dbar .btn{flex:1}
+.dbar .sq{width:52px;height:52px;border-radius:16px;background:var(--muted);display:grid;place-items:center;box-shadow:0 3px 0 var(--border);flex:none}
+
+/* 回到 App 時上面跳的那一條 */
+.toast{position:absolute;left:20px;right:20px;top:58px;z-index:70;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:999px;background:var(--surface);box-shadow:0 8px 20px rgba(var(--sh),.18);font-size:19px;line-height:24px;font-weight:600;text-align:left;transform:translateY(-140px);transition:transform .38s cubic-bezier(.2,.9,.25,1.1)}
+.toast.show{transform:none}
+.toast small{display:block;font-size:15px;line-height:19px;font-weight:400;color:var(--t2)}
+.toast .chev{margin-left:auto;color:var(--t3)}
+.tip{position:absolute;left:50%;bottom:112px;z-index:80;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:var(--t1);color:var(--canvas);font-size:16px;line-height:22px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+.tip.show{opacity:.94}
+
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+
+<div class="tools" id="tools">
+  <h1>豆鍵 成就原型（可以點）</h1>
+  <div class="grp"><span>入口放哪</span>
+    <div class="seg" data-key="entry">
+      <button data-v="A">A 設定頁最上面</button>
+      <button data-v="B">B 字典頁右上角</button>
+    </div>
+  </div>
+  <div class="grp"><span>完全取用</span>
+    <div class="seg" data-key="fa">
+      <button data-v="on">開</button>
+      <button data-v="off">關</button>
+    </div>
+  </div>
+  <div class="grp"><span>打字次數</span>
+    <div class="seg" data-key="counting">
+      <button data-v="on">有在數</button>
+      <button data-v="off">還沒問</button>
+    </div>
+  </div>
+  <div class="grp"><span>外觀</span>
+    <div class="seg" data-key="theme">
+      <button data-v="auto">跟系統</button>
+      <button data-v="light">淺</button>
+      <button data-v="dark">深</button>
+    </div>
+  </div>
+  <div class="grp">
+    <button class="act" id="simulate">模擬拿到新徽章</button>
+    <button class="act ghost" id="reset">重來</button>
+  </div>
+  <p class="say" id="say"></p>
+</div>
+
+<div class="fit" id="fit">
+  <div class="phone" id="phone">
+    <div class="island"></div>
+
+    <div class="view" id="v-dictionary" hidden></div>
+    <div class="view" id="v-clipboard" hidden></div>
+    <div class="view" id="v-themes" hidden></div>
+    <div class="view" id="v-settings" hidden></div>
+    <div class="fade"></div>
+    <nav class="tabbar" id="tabbar" aria-label="分頁"></nav>
+
+    <section class="sheet fromRight" id="sheet" aria-label="所有成就">
+      <div class="nav" id="sheetnav"></div>
+      <div class="view" id="v-ach"></div>
+    </section>
+
+    <section class="detail" id="detail" aria-label="成就詳情">
+      <div class="when" id="d-when"></div>
+      <h2 id="d-name"></h2>
+      <p class="cond" id="d-cond"></p>
+      <div class="stage" id="stage">
+        <div class="ground"></div>
+        <div class="cap" id="cap">
+          <div class="f-bottom"><i></i></div>
+          <div class="f-back"></div>
+          <div class="f-left"></div>
+          <div class="f-right"></div>
+          <div class="f-front"></div>
+          <div class="f-plug"></div>
+          <div class="f-top"><span class="legend" id="d-legend"></span><span class="gloss"></span></div>
+        </div>
+      </div>
+      <p class="hint" id="d-hint">拖著轉轉看，翻過來有軸</p>
+      <div class="dbar">
+        <button class="btn" id="d-close">關閉</button>
+        <button class="sq" id="d-share" aria-label="分享">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <button class="toast" id="toast"></button>
+    <div class="tip" id="tip"></div>
+  </div>
+</div>
+
+<p class="foot">畫面上的數字、日期、詞都是示意的假資料（只有「498 個詞」是 11 月真機截圖上的數字）。<br>鍵帽顏色取自豆鍵現有主題：毛豆、蝶豆花、豆漿、紅豆、黑豆。手機框 402×874，字級照 iOS「大兩級」。</p>
+
+<script>
+'use strict';
+/* ================= 資料（示意） ================= */
+var CATS = [
+  {id:'type', name:'打字', sub:'鍵盤幫你數的', cap:'#B9D7A0', ink:'#1E2B12'},
+  {id:'move', name:'招式', sub:'鍵盤上的小功能', cap:'#B4B7EE', ink:'#1C1A4A'},
+  {id:'tidy', name:'整理', sub:'字典和剪貼簿', cap:'#F1E6D0', ink:'#3A2E22'},
+  {id:'look', name:'逛逛', sub:'主題、設定、說明', cap:'#E9B3AC', ink:'#3A1411'}
+];
+var SECRET = {cap:'#2B2B2E', ink:'#E9C46A'};
+/* need: fa＝要完全取用；src: count＝鍵盤新計數器（還要使用者說好）、have＝已經存著的資料、app＝App 自己數 */
+var BADGES = [
+  {id:'T01',cat:'type',name:'第一顆豆',cond:'用豆鍵打出第一個字。',legend:'豆',need:'fa',src:'count',goal:1,val:3870,got:'2026/11/02'},
+  {id:'T02',cat:'type',name:'一碗豆',cond:'用豆鍵打了 1,000 個字。',legend:'千',need:'fa',src:'count',goal:1000,val:3870,got:'2026/11/05'},
+  {id:'T03',cat:'type',name:'一袋豆',cond:'用豆鍵打了 10,000 個字。',legend:'萬',need:'fa',src:'count',goal:10000,val:3870},
+  {id:'T04',cat:'type',name:'一倉豆',cond:'用豆鍵打了 100,000 個字。',legend:'倉',need:'fa',src:'count',goal:100000,val:3870},
+  {id:'T05',cat:'type',name:'豆鍵記得',cond:'豆鍵自己學會了 10 個你的詞。',legend:'記',need:'fa',src:'have',goal:10,val:498,got:'2026/11/04'},
+  {id:'T06',cat:'type',name:'小字典',cond:'豆鍵自己學會了 100 個你的詞。',legend:'典',need:'fa',src:'have',goal:100,val:498,got:'2026/11/12'},
+  {id:'T07',cat:'type',name:'熟面孔',cond:'有用豆鍵打字的日子，加起來 7 天。',legend:'七',need:'fa',src:'count',goal:7,val:12,got:'2026/11/09'},
+  {id:'T08',cat:'type',name:'老主顧',cond:'有用豆鍵打字的日子，加起來 30 天。中間隔幾天都算。',legend:'卅',need:'fa',src:'count',goal:30,val:12},
+  {id:'T09',cat:'type',name:'挑食',cond:'刪掉 10 個豆鍵自己學的詞。',legend:'挑',need:'fa',src:'have',goal:10,val:3,secret:true},
+  {id:'S01',cat:'move',name:'拖著走',cond:'按住空白鍵，拖著移游標。',legend:'↔',need:'fa',src:'count',goal:1,val:6,got:'2026/11/17'},
+  {id:'S02',cat:'move',name:'一聲令下',cond:'用空白鍵定一聲，20 次。',legend:'一',need:'fa',src:'count',goal:20,val:14},
+  {id:'S03',cat:'move',name:'橡皮擦',cond:'按住刪除鍵，等它一次刪一截。',legend:'⌫',need:'fa',src:'count',goal:1,val:0},
+  {id:'S04',cat:'move',name:'滑壘',cond:'按錯先別放，滑到對的鍵再放開，10 次。',legend:'滑',need:'fa',src:'count',goal:10,val:2},
+  {id:'S05',cat:'move',name:'救回來了',cond:'選了豆鍵幫你修正的字，10 次。',legend:'救',need:'fa',src:'count',goal:10,val:4},
+  {id:'S06',cat:'move',name:'貼一下',cond:'從鍵盤的剪貼簿貼上，10 次。',legend:'貼',need:'fa',src:'count',goal:10,val:9},
+  {id:'S07',cat:'move',name:'雙聲道',cond:'注音、英文來回切了 50 次。',legend:'ㄅA',need:'fa',src:'count',goal:50,val:21},
+  {id:'S08',cat:'move',name:'當我沒說',cond:'在候選列按住一個詞，選「忘掉這個詞」。',legend:'忘',need:'fa',src:'count',goal:1,val:0,secret:true},
+  {id:'Z01',cat:'tidy',name:'親手種的',cond:'在字典自己加了 1 個詞。',legend:'＋',need:'app',src:'have',goal:1,val:6,got:'2026/11/03'},
+  {id:'Z02',cat:'tidy',name:'小農',cond:'在字典自己加了 20 個詞。',legend:'農',need:'app',src:'have',goal:20,val:6},
+  {id:'Z03',cat:'tidy',name:'備料',cond:'在剪貼簿自己新增了 5 筆常用的字。',legend:'料',need:'app',src:'have',goal:5,val:2},
+  {id:'Z04',cat:'tidy',name:'分門別類',cond:'在剪貼簿建了 3 個標籤。',legend:'＃',need:'app',src:'have',goal:3,val:2},
+  {id:'Z05',cat:'tidy',name:'釘起來',cond:'固定了 1 筆剪貼簿。',legend:'釘',need:'app',src:'have',goal:1,val:0},
+  {id:'Z06',cat:'tidy',name:'留一手',cond:'匯出過一次字典備份。',legend:'備',need:'app',src:'app',goal:1,val:0},
+  {id:'G01',cat:'look',name:'試衣間',cond:'8 款主題都點開看過。',legend:'衣',need:'app',src:'app',goal:8,val:8,got:'2026/11/06'},
+  {id:'G02',cat:'look',name:'試音',cond:'試聽了 5 種按鍵聲。',legend:'♪',need:'app',src:'app',goal:5,val:3},
+  {id:'G03',cat:'look',name:'說明書',cond:'把使用說明看到最下面。',legend:'讀',need:'app',src:'app',goal:1,val:0},
+  {id:'G04',cat:'look',name:'滿月',cond:'第一次打開豆鍵，到今天滿 30 天。',legend:'月',need:'app',src:'have',goal:30,val:37,got:'2026/12/02'},
+  {id:'G05',cat:'look',name:'週年',cond:'第一次打開豆鍵，到今天滿一年。',legend:'年',need:'app',src:'have',goal:365,val:37},
+  {id:'G06',cat:'look',name:'版本控',cond:'長按設定頁最下面的版本號。',legend:'v',need:'app',src:'app',goal:1,val:0,secret:true}
+];
+/* 模擬時照這個順序拿；看不到的（沒開完全取用、沒在數）會跳過 */
+var QUEUE = ['S02','S06','G06','Z04','Z06','T08'];
+var TODAY = '2026/12/09';
+var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var S = {entry:'A', fa:'on', counting:'on', theme:'auto', tab:'settings', sheet:false, extra:{}, fresh:{}, detail:null};
+
+function $(id){ return document.getElementById(id); }
+function byId(id){ for (var i=0;i<BADGES.length;i++) if (BADGES[i].id===id) return BADGES[i]; return null; }
+function catOf(b){ for (var i=0;i<CATS.length;i++) if (CATS[i].id===b.cat) return CATS[i]; return CATS[0]; }
+function visible(b){
+  if (b.need==='fa' && S.fa!=='on') return false;
+  if (b.need==='fa' && b.src==='count' && S.counting!=='on') return false;
+  return true;
+}
+function gotDate(b){ return S.extra[b.id] || b.got || null; }
+function isGot(b){ return !!gotDate(b); }
+function pct(b){
+  if (isGot(b) || b.secret || b.goal<=1 || !b.val) return 0;
+  return Math.max(1, Math.min(99, Math.round(b.val/b.goal*100)));
+}
+function fmt(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function shown(){ return BADGES.filter(visible); }
+function hidden(){ return BADGES.filter(function(b){ return !visible(b); }); }
+function freshCount(){ var n=0; for (var k in S.fresh) if (S.fresh[k] && visible(byId(k))) n++; return n; }
+
+/* ================= 小鍵帽（SVG，跟大鍵帽同一個形狀） ================= */
+function rad(d){ return d*Math.PI/180; }
+function qAxis(x,y,z,a){ var s=Math.sin(a/2); return [x*s,y*s,z*s,Math.cos(a/2)]; }
+function qMul(a,b){ return [
+  a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+  a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+  a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+  a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]]; }
+function qNorm(q){ var l=Math.sqrt(q[0]*q[0]+q[1]*q[1]+q[2]*q[2]+q[3]*q[3])||1; return [q[0]/l,q[1]/l,q[2]/l,q[3]/l]; }
+function qMat(q){ var x=q[0],y=q[1],z=q[2],w=q[3]; return [
+  1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w),
+  2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w),
+  2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]; }
+function qSlerp(a,b,t){
+  var d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+  if (d<0){ b=[-b[0],-b[1],-b[2],-b[3]]; d=-d; }
+  if (d>0.9995) return qNorm([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t]);
+  var th=Math.acos(d), s=Math.sin(th), p=Math.sin((1-t)*th)/s, r=Math.sin(t*th)/s;
+  return [a[0]*p+b[0]*r,a[1]*p+b[1]*r,a[2]*p+b[2]*r,a[3]*p+b[3]*r];
+}
+function rot(R,v){ return [R[0]*v[0]+R[1]*v[1]+R[2]*v[2], R[3]*v[0]+R[4]*v[1]+R[5]*v[2], R[6]*v[0]+R[7]*v[1]+R[8]*v[2]]; }
+var LIGHT = (function(){ var v=[-0.45,-0.62,0.64], l=Math.sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]); return [v[0]/l,v[1]/l,v[2]/l]; })();
+function dot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+
+function hexRgb(h){ var n=parseInt(h.slice(1),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+function tone(hex,f){
+  var c=hexRgb(hex), o=[];
+  for (var i=0;i<3;i++){ var v = f<=1 ? c[i]*f : c[i]+(255-c[i])*(f-1); o.push(Math.max(0,Math.min(255,Math.round(v)))); }
+  return 'rgb('+o[0]+','+o[1]+','+o[2]+')';
+}
+/* 固定一個角度算好小鍵帽的每一面，之後只換顏色和字 */
+var THUMB = (function(){
+  var B=50, T=37, H=34, d=B-T, L=Math.sqrt(H*H+d*d), s=H/L, c=d/L;
+  var R = qMat(qMul(qAxis(1,0,0,rad(54)), qAxis(0,0,1,rad(-24))));
+  function P(x,y,z){ var p=rot(R,[x,y,z]); return [p[0],p[1]]; }
+  var faces = [
+    {n:[0,s,c],  pts:[[-B,B,0],[B,B,0],[T,T,H],[-T,T,H]]},
+    {n:[0,-s,c], pts:[[-B,-B,0],[B,-B,0],[T,-T,H],[-T,-T,H]]},
+    {n:[-s,0,c], pts:[[-B,-B,0],[-B,B,0],[-T,T,H],[-T,-T,H]]},
+    {n:[s,0,c],  pts:[[B,-B,0],[B,B,0],[T,T,H],[T,-T,H]]}
+  ];
+  var sides=[], all=[];
+  faces.forEach(function(f){
+    var n=rot(R,f.n);
+    var pts=f.pts.map(function(p){ var q=P(p[0],p[1],p[2]); all.push(q); return q; });
+    if (n[2]>0.02) sides.push({pts:pts.map(function(q){ return q[0].toFixed(1)+','+q[1].toFixed(1); }).join(' '), b:Math.max(0,dot(n,LIGHT))});
+  });
+  var topPts=[[-T,-T,H],[T,-T,H],[T,T,H],[-T,T,H]].map(function(p){ var q=P(p[0],p[1],p[2]); all.push(q); return q; });
+  var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  all.forEach(function(q){ minX=Math.min(minX,q[0]); maxX=Math.max(maxX,q[0]); minY=Math.min(minY,q[1]); maxY=Math.max(maxY,q[1]); });
+  var cx=(minX+maxX)/2, cy=(minY+maxY)/2, half=Math.max(maxX-minX,maxY-minY)/2+7;
+  var tn=rot(R,[0,0,1]);
+  return {
+    sides:sides, T:T,
+    top:topPts.map(function(q){ return q[0].toFixed(1)+','+q[1].toFixed(1); }).join(' '),
+    topB:Math.max(0,dot(tn,LIGHT)),
+    m:[R[0],R[3],R[1],R[4],R[2]*H,R[5]*H].map(function(v){ return v.toFixed(4); }).join(' '),
+    vb:[cx-half,cy-half,half*2,half*2].map(function(v){ return v.toFixed(1); }).join(' '),
+    cx:cx, cy:cy
+  };
+})();
+function capSVG(b, size){
+  var got=isGot(b), col = b.secret ? SECRET : catOf(b), t=THUMB, o=[];
+  o.push('<svg viewBox="'+t.vb+'" width="'+size+'" height="'+size+'" aria-hidden="true">');
+  if (got){
+    t.sides.forEach(function(f){ var fill=tone(col.cap,0.66+0.44*f.b); o.push('<polygon points="'+f.pts+'" fill="'+fill+'" stroke="'+fill+'" stroke-width="2.6" stroke-linejoin="round"/>'); });
+    var plug=tone(col.cap,0.86); o.push('<polygon points="'+t.top+'" fill="'+plug+'" stroke="'+plug+'" stroke-width="1" stroke-linejoin="round"/>');
+    var topFill=tone(col.cap,0.74+0.40*t.topB), fs = b.legend.length>1 ? 30 : 46;
+    o.push('<g transform="matrix('+t.m+')"><rect x="'+(-t.T)+'" y="'+(-t.T)+'" width="'+(t.T*2)+'" height="'+(t.T*2)+'" rx="11" fill="'+topFill+'"/>');
+    o.push('<rect x="'+(-t.T+6)+'" y="'+(-t.T+6)+'" width="'+(t.T*2-12)+'" height="'+(t.T*2-12)+'" rx="8" fill="#fff" opacity=".16"/>');
+    o.push('<text x="0" y="0" dy=".36em" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+col.ink+'">'+esc(b.legend)+'</text></g>');
+  } else {
+    t.sides.forEach(function(f){ o.push('<polygon points="'+f.pts+'" style="fill:var(--sil);stroke:var(--sil)" stroke-width="2.6" stroke-linejoin="round"/>'); });
+    o.push('<polygon points="'+t.top+'" style="fill:var(--sil);stroke:var(--sil)" stroke-width="6" stroke-linejoin="round"/>');
+    var p=pct(b), x=t.cx.toFixed(1), y=(t.cy-5).toFixed(1);
+    if (b.secret){
+      o.push('<text x="'+x+'" y="'+y+'" dy=".36em" text-anchor="middle" font-size="46" font-weight="700" style="fill:var(--sil-ink)" opacity=".92">?</text>');
+    } else if (p>0){
+      var r=21, C=2*Math.PI*r;
+      o.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="5"/>');
+      o.push('<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 '+x+' '+y+')"/>');
+      o.push('<text x="'+x+'" y="'+y+'" dy=".36em" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">'+p+'%</text>');
+    }
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+
+/* ================= 圖示（自己畫的線條） ================= */
+function icon(name, cls){
+  var P = {
+    book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+    clip:'<rect x="5" y="4.5" width="14" height="16.5" rx="2.5"/><rect x="9" y="2.5" width="6" height="4" rx="1.2"/>',
+    palette:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2s.9-2 2-2h2a3 3 0 0 0 3-3c0-5-4-9-9-9z"/><circle cx="7.8" cy="12" r=".6"/><circle cx="10" cy="7.8" r=".6"/><circle cx="15" cy="7.8" r=".6"/>',
+    gear:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+    right:'<path d="M9 6l6 6-6 6"/>', left:'<path d="M15 6l-6 6 6 6"/>',
+    x:'<path d="M6 6l12 12M18 6L6 18"/>',
+    cap:'<rect x="3" y="5" width="18" height="14.5" rx="3.5"/><rect x="6.5" y="7.5" width="11" height="8" rx="2.2"/>',
+    search:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.4-4.4"/>',
+    space:'<path d="M5 10v4h14v-4"/>',
+    buzz:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 9v6M20 9v6"/>',
+    sound:'<path d="M5 10v4h3l4 3V7l-4 3z"/><path d="M16 9a4 4 0 0 1 0 6"/>',
+    half:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16"/>'
+  };
+  return '<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+P[name]+'</svg>';
+}
+
+/* ================= 畫面 ================= */
+function renderTabs(){
+  var tabs=[['dictionary','字典','book'],['clipboard','剪貼簿','clip'],['themes','主題','palette'],['settings','設定','gear']];
+  var n=freshCount();
+  $('tabbar').innerHTML = tabs.map(function(t){
+    var mark = (n>0 && ((S.entry==='A' && t[0]==='settings') || (S.entry==='B' && t[0]==='dictionary')) && S.tab!==t[0]) ? '<i class="dot"></i>' : '';
+    return '<button role="tab" data-tab="'+t[0]+'" aria-selected="'+(S.tab===t[0])+'">'+icon(t[2])+t[1]+mark+'</button>';
+  }).join('');
+  ['dictionary','clipboard','themes','settings'].forEach(function(t){ $('v-'+t).hidden = (S.tab!==t); });
+}
+
+/* 設定頁上面要排哪幾顆：新拿到的、最近拿到的、快拿到的 */
+function stripList(){
+  var list=shown();
+  var fresh=list.filter(function(b){ return S.fresh[b.id]; });
+  var got=list.filter(function(b){ return isGot(b) && !S.fresh[b.id]; }).sort(function(a,b){ return gotDate(a)<gotDate(b)?1:-1; }).slice(0,3);
+  var near=list.filter(function(b){ return !isGot(b) && pct(b)>0; }).sort(function(a,b){ return pct(b)-pct(a); }).slice(0,3);
+  return fresh.concat(got, near);
+}
+function renderSettings(){
+  var list=shown(), n=list.filter(isGot).length, h=[];
+  h.push('<h1 class="title">設定</h1>');
+  if (S.entry==='A'){
+    h.push('<div class="sec" style="margin-top:0"><div class="sec-head"><h3 class="h3">成就</h3><small>'+n+'／'+list.length+' 顆</small></div><div class="card">');
+    h.push('<div class="strip">'+stripList().map(function(b){
+      var sub = isGot(b) ? gotDate(b).slice(5)+' 拿到' : fmt(Math.min(b.val,b.goal))+'／'+fmt(b.goal);
+      return '<button class="mini" data-badge="'+b.id+'">'+capSVG(b,84)+(S.fresh[b.id]?'<i class="newtag" style="font-style:normal">新</i>':'')+'<b>'+esc(b.name)+'</b><span>'+sub+'</span></button>';
+    }).join('')+'</div>');
+    h.push('<button class="row" data-open="sheet" style="border-top:1px solid var(--sep)">'+icon('cap')+'<span class="grow">所有成就</span>'+icon('right','chev')+'</button></div></div>');
+  }
+  h.push('<div class="sec"><div class="sec-head"><h3 class="h3">空白鍵</h3></div><div class="card"><div class="row">'+icon('space')+'<span class="grow">空白鍵直接選第一個字</span><span class="sw" role="switch" aria-checked="false"></span></div></div></div>');
+  h.push('<div class="sec"><div class="sec-head"><h3 class="h3">按鍵</h3></div><div class="card"><div class="row">'+icon('buzz')+'<span class="grow">按鍵震動</span><span class="sw" role="switch" aria-checked="false"></span></div><div class="row">'+icon('sound')+'<span class="grow">按鍵聲</span><span class="val">豆子落碗</span>'+icon('right','chev')+'</div></div></div>');
+  h.push('<div class="sec"><div class="sec-head"><h3 class="h3">一般</h3></div><div class="card"><div class="row">'+icon('half')+'<span class="grow">外觀</span><span class="val">跟隨系統</span>'+icon('right','chev')+'</div></div></div>');
+  h.push('<p class="note" style="margin:18px 4px 0">下面還有資料、購買、支援、關於，原型沒畫。</p>');
+  $('v-settings').innerHTML=h.join('');
+}
+function renderDictionary(){
+  var h=[], n=freshCount();
+  h.push('<div class="thead"><h1 class="title">字典</h1>');
+  if (S.entry==='B') h.push('<button class="roundbtn" data-open="sheet" aria-label="成就">'+icon('cap')+(n>0?'<i class="dot"></i>':'')+'</button>');
+  h.push('</div>');
+  h.push('<div class="search">'+icon('search')+'搜尋字詞或注音</div>');
+  if (S.fa==='on'){
+    h.push('<div class="status"><i></i><span><b>自動學習中</b>・2 分鐘前更新</span><em>498 個詞</em></div>');
+    h.push('<div class="card" style="margin-top:14px">'+[['任務','ㄖㄣˋ ㄨˋ',0],['成真','ㄔㄥˊ ㄓㄣ',0],['世界','ㄕˋ ㄐㄧㄝˋ',0],['茄記','ㄑㄧㄝˊ ㄐㄧˋ',1],['移除','ㄧˊ ㄔㄨˊ',0]].map(function(w){
+      return '<div class="word"><div><b>'+w[0]+'</b><br><span>'+w[1]+'</span></div>'+(w[2]?'<i class="pill" style="font-style:normal">手動</i>':'')+'</div>';
+    }).join('')+'</div>');
+  } else {
+    h.push('<div class="fa"><i class="pill" style="font-style:normal">選用</i><h4>想讓豆鍵自動學詞？</h4><p>不開「允許完全取用」也能用豆鍵打字。開了之後，你選出來的詞會存進這裡。</p><button class="btn" data-tip="原型裡不會真的跳去設定">前往設定</button></div>');
+    h.push('<div class="card" style="margin-top:14px"><div class="word"><div><b>茄記</b><br><span>ㄑㄧㄝˊ ㄐㄧˋ</span></div><i class="pill" style="font-style:normal">手動</i></div></div>');
+  }
+  $('v-dictionary').innerHTML=h.join('');
+}
+function renderPlain(){
+  $('v-clipboard').innerHTML='<h1 class="title">剪貼簿</h1><p class="note">這一頁跟成就沒關係，原型沒畫。</p>';
+  $('v-themes').innerHTML='<h1 class="title">主題</h1><p class="note">這一頁跟成就沒關係，原型沒畫。</p>';
+}
+function badgeCard(b){
+  var got=isGot(b), name = (!got && b.secret) ? '？？？' : b.name, cond = (!got && b.secret) ? '先不說。碰到了就知道。' : b.cond;
+  return '<button class="badge'+(got?'':' locked')+'" data-badge="'+b.id+'">'+capSVG(b,122)+(S.fresh[b.id]?'<i class="newtag" style="font-style:normal">新</i>':'')+'<b>'+esc(name)+'</b><span>'+esc(cond)+'</span></button>';
+}
+function ghostRow(list){
+  return '<div class="ghosts">'+list.slice(0,4).map(function(b){
+    return capSVG({id:'_',cat:b.cat,goal:1,val:0,legend:''},48);
+  }).join('')+'<em>共 '+list.length+' 顆</em></div>';
+}
+function renderAch(){
+  var list=shown(), hid=hidden(), n=list.filter(isGot).length, h=[];
+  $('sheetnav').innerHTML = S.entry==='A'
+    ? '<button data-close="sheet">'+icon('left')+'設定</button><span></span>'
+    : '<span></span><button data-close="sheet" aria-label="關閉">'+icon('x')+'</button>';
+  h.push('<h1 class="title" style="margin-bottom:0">成就</h1>');
+  h.push('<div class="score"><b>'+n+'</b><span>／'+list.length+' 顆</span></div>');
+  if (hid.length) h.push('<p class="score-sub">另外 '+hid.length+' 顆在鍵盤裡，說明在最下面。</p>');
+  /* 看得到的分類：沒開完全取用時，App 裡數得到的排前面 */
+  var order = S.fa==='on' ? CATS : CATS.filter(function(c){ return c.id==='tidy'||c.id==='look'; });
+  order.forEach(function(c){
+    var mine=list.filter(function(b){ return b.cat===c.id; });
+    if (!mine.length) return;
+    h.push('<div class="sec"><div class="sec-head"><h3 class="h3">'+c.name+' <small>'+c.sub+'</small></h3><small>'+mine.filter(isGot).length+'／'+mine.length+'</small></div><div class="grid">'+mine.map(badgeCard).join('')+'</div></div>');
+  });
+  if (S.fa!=='on'){
+    h.push('<div class="sec" id="gate"><div class="gate"><i class="pill" style="font-style:normal">選用</i><h4>還有 '+hid.length+' 顆在鍵盤裡</h4>'+ghostRow(hid)+
+      '<p>這 '+hid.length+' 顆看的是你用豆鍵打字的次數。鍵盤要打開「允許完全取用」，數到的次數會存回這支手機上的豆鍵 App。不開也能照常打字，這些鍵帽就先收著。</p>'+
+      '<button class="btn" data-tip="原型裡不會真的跳去設定">前往設定</button></div></div>');
+  } else if (S.counting!=='on'){
+    h.push('<div class="sec" id="gate"><div class="gate"><h4>要讓豆鍵幫你數嗎？</h4>'+ghostRow(hid)+
+      '<p>按了「開始數」，鍵盤會記下次數：打了幾個字、選了幾次字、哪些小功能用過幾次。打了什麼字不記，數字留在這支手機上，不會傳出去。想停的時候，這一頁最下面可以關。</p>'+
+      '<div class="two"><button class="btn" data-set="counting:on">開始數</button><button class="btn sub" data-tip="之後想數，回這一頁再按">先不要</button></div></div></div>');
+  }
+  /* 數字：只放存著的次數，沒有連續天數 */
+  var rows=[['第一次打開豆鍵','2026/11/02'],['自己加的詞','6 個']];
+  if (S.fa==='on') rows.push(['豆鍵學會的詞','498 個']);
+  if (S.fa==='on' && S.counting==='on') rows.push(['有打字的日子','12 天'],['打了幾個字','3,870 個'],['選了幾次字','1,204 次']);
+  h.push('<div class="sec"><div class="sec-head"><h3 class="h3">數字</h3></div><div class="card">'+rows.map(function(r){ return '<div class="stat"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join('')+'</div>');
+  if (S.fa==='on') h.push('<div class="card" style="margin-top:12px"><button class="row" data-set="counting:'+(S.counting==='on'?'off':'on')+'"><span class="grow">數打字次數</span><span class="sw" role="switch" aria-checked="'+(S.counting==='on')+'"></span></button></div>');
+  h.push('<p class="note" style="margin:12px 4px 0">這些數字都存在這支手機上。豆鍵數的是次數，打了什麼字不記。</p></div>');
+  $('v-ach').innerHTML=h.join('');
+  var sh=$('sheet');
+  sh.classList.toggle('fromRight', S.entry==='A');
+  sh.classList.toggle('fromBottom', S.entry==='B');
+  sh.classList.toggle('open', S.sheet);
+}
+function renderSay(){
+  var a = S.entry==='A' ? 'A：設定頁最上面多一區「成就」，點「所有成就」進去。' : 'B：字典頁標題右邊多一顆鍵帽鈕，點了從下面滑上來。';
+  var b = S.fa!=='on' ? '完全取用關著：鍵盤裡的 17 顆收成最下面一張說明卡，總數跟著變少。'
+        : (S.counting!=='on' ? '完全取用開了、還沒說好要數：先出現字典裡本來就有的 3 顆，其餘 14 顆等按「開始數」。' : '完全取用開著、也在數：29 顆全部出現。');
+  $('say').textContent = a+'　'+b+'　按「模擬拿到新徽章」：演的是打完字、切回豆鍵 App 的那一刻，上面滑下一條，入口多一個小紅點；打字當下鍵盤什麼都不跳。';
+}
+function renderSeg(){
+  var segs=document.querySelectorAll('.seg');
+  for (var i=0;i<segs.length;i++){
+    var key=segs[i].getAttribute('data-key'), bs=segs[i].querySelectorAll('button');
+    for (var j=0;j<bs.length;j++) bs[j].setAttribute('aria-pressed', String(S[key]===bs[j].getAttribute('data-v')));
+  }
+  var cg=document.querySelector('.seg[data-key="counting"]').parentNode;
+  cg.style.opacity = S.fa==='on' ? '1' : '.4';
+}
+function render(){
+  if (S.theme==='auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', S.theme);
+  renderSeg(); renderSay(); renderSettings(); renderDictionary(); renderPlain(); renderTabs(); renderAch();
+}
+
+/* ================= 大鍵帽：拖著轉、光跟著角度變 ================= */
+var Q0 = qMul(qAxis(1,0,0,rad(50)), qAxis(0,0,1,rad(-22)));
+var q = Q0.slice(), vx=0, vy=0, dragging=false, lastX=0, lastY=0, raf=0, K=rad(0.55);
+var capEl=$('cap');
+var FACES = (function(){
+  var s=Math.sin(rad(69.78)), c=Math.cos(rad(69.78));
+  return [
+    {el:capEl.querySelector('.f-top'), n:[0,0,1], top:true},
+    {el:capEl.querySelector('.f-plug'), n:[0,0,1]},
+    {el:capEl.querySelector('.f-front'), n:[0,s,c]},
+    {el:capEl.querySelector('.f-back'), n:[0,-s,c]},
+    {el:capEl.querySelector('.f-left'), n:[-s,0,c]},
+    {el:capEl.querySelector('.f-right'), n:[s,0,c]},
+    {el:capEl.querySelector('.f-bottom'), n:[0,0,-1]}
+  ];
+})();
+function paint(){
+  var R=qMat(q);
+  capEl.style.transform='matrix3d('+[R[0],R[3],R[6],0,R[1],R[4],R[7],0,R[2],R[5],R[8],0,0,0,0,1].map(function(v){ return (+v).toFixed(5); }).join(',')+')';
+  for (var i=0;i<FACES.length;i++){
+    var f=FACES[i], n=rot(R,f.n), d=dot(n,LIGHT), lam=Math.max(0,d);
+    var spec=Math.pow(Math.max(0, 2*d*n[2]-LIGHT[2]), 14);
+    f.el.style.setProperty('--b', (0.60+0.50*lam+0.35*spec).toFixed(3));
+    if (f.top){
+      var clamp=function(v){ return Math.max(-10,Math.min(110,v)); };
+      f.el.style.setProperty('--hx', clamp(34-n[0]*85).toFixed(1)+'%');
+      f.el.style.setProperty('--hy', clamp(28-n[1]*85).toFixed(1)+'%');
+      f.el.style.setProperty('--sx', (50+(n[0]-n[1])*105).toFixed(1)+'%');
+      f.el.style.setProperty('--gloss', Math.min(1, 0.28+0.9*spec).toFixed(3));
+    }
+  }
+}
+function spin(dx,dy){ q=qNorm(qMul(qAxis(1,0,0,-dy*K), qMul(qAxis(0,1,0,dx*K), q))); }
+function tick(){
+  raf=0;
+  if (dragging){ paint(); return; }
+  if (Math.abs(vx)+Math.abs(vy) > 0.25){
+    spin(vx,vy); vx*=0.93; vy*=0.93; paint(); raf=requestAnimationFrame(tick); return;
+  }
+  var d=Math.abs(q[0]*Q0[0]+q[1]*Q0[1]+q[2]*Q0[2]+q[3]*Q0[3]);
+  if (1-d > 0.00002){ q=qSlerp(q,Q0,0.085); paint(); raf=requestAnimationFrame(tick); return; }
+  q=Q0.slice(); paint();
+}
+function kick(){ if (!raf) raf=requestAnimationFrame(tick); }
+(function(){
+  var st=$('stage');
+  st.addEventListener('pointerdown', function(e){
+    dragging=true; vx=vy=0; lastX=e.clientX; lastY=e.clientY;
+    try{ st.setPointerCapture(e.pointerId); }catch(_){}
+    e.preventDefault();
+  });
+  st.addEventListener('pointermove', function(e){
+    if (!dragging) return;
+    var dx=e.clientX-lastX, dy=e.clientY-lastY; lastX=e.clientX; lastY=e.clientY;
+    spin(dx,dy); vx=dx; vy=dy; paint();
+  });
+  function end(){
+    if (!dragging) return;
+    dragging=false;
+    if (RM){ vx=vy=0; return; }   /* 減少動態：放開就停在手上那個角度，不甩、不自己轉回去 */
+    kick();
+  }
+  st.addEventListener('pointerup', end);
+  st.addEventListener('pointercancel', end);
+})();
+
+function openDetail(id, celebrate){
+  var b=byId(id); if (!b) return;
+  var got=isGot(b), col = b.secret ? SECRET : catOf(b);
+  S.detail=id;
+  $('d-when').textContent = got ? gotDate(b)+' 拿到' : (b.secret ? '還沒拿到' : (b.goal>1 ? fmt(Math.min(b.val,b.goal))+'／'+fmt(b.goal) : '還沒拿到'));
+  $('d-name').textContent = (!got && b.secret) ? '？？？' : b.name;
+  $('d-cond').textContent = (!got && b.secret) ? '先不說。碰到了就知道。' : b.cond;
+  $('d-legend').textContent = got ? b.legend : (b.secret ? '?' : '');
+  $('d-legend').style.fontSize = (got && b.legend.length>1) ? '60px' : '';
+  capEl.classList.toggle('locked', !got);
+  capEl.style.setProperty('--cap', got ? col.cap : '');
+  capEl.style.setProperty('--ink', got ? col.ink : '');
+  if (!got){ capEl.style.removeProperty('--cap'); capEl.style.removeProperty('--ink'); }
+  $('detail').style.setProperty('--glow', got ? col.cap : 'transparent');
+  $('d-hint').textContent = got ? '拖著轉轉看，翻過來有軸' : '還沒拿到也可以拿起來轉';
+  vx=vy=0; dragging=false;
+  if (RM || !celebrate){ q=Q0.slice(); paint(); }
+  else { q=qNorm(qMul(qAxis(0,1,0,rad(-175)), qMul(qAxis(1,0,0,rad(-25)), Q0))); paint(); kick(); }
+  $('detail').classList.add('open');
+  if (S.fresh[id]){ delete S.fresh[id]; render(); }
+}
+function closeDetail(){ $('detail').classList.remove('open'); S.detail=null; }
+
+/* ================= 回到 App 時新拿到 ================= */
+var toastTimer=0, tipTimer=0;
+function simulate(){
+  var next=null;
+  for (var i=0;i<QUEUE.length;i++){ var b=byId(QUEUE[i]); if (visible(b) && !isGot(b)){ next=b; break; } }
+  if (!next){ tip('示意的幾顆都拿完了，按「重來」'); return; }
+  S.extra[next.id]=TODAY; S.fresh[next.id]=true;
+  render();
+  var t=$('toast');
+  t.setAttribute('data-badge', next.id);
+  t.innerHTML=capSVG(next,48)+'<span>拿到新鍵帽：'+esc(next.name)+'<small>點一下拿起來看</small></span>'+icon('right','chev');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); }, 5200);
+}
+function tip(text){
+  var el=$('tip'); el.textContent=text; el.classList.add('show');
+  clearTimeout(tipTimer); tipTimer=setTimeout(function(){ el.classList.remove('show'); }, 1900);
+}
+
+/* ================= 事件 ================= */
+document.addEventListener('click', function(e){
+  var t=e.target.closest ? e.target.closest('button,[data-badge]') : null;
+  if (!t) return;
+  var seg=t.parentNode && t.parentNode.classList && t.parentNode.classList.contains('seg') ? t.parentNode : null;
+  if (seg){
+    var key=seg.getAttribute('data-key'), v=t.getAttribute('data-v');
+    S[key]=v;
+    if (key==='entry'){ S.tab = v==='A' ? 'settings' : 'dictionary'; S.sheet=false; closeDetail(); }
+    if (key==='fa' || key==='counting'){ closeDetail(); }
+    render(); return;
+  }
+  if (t.id==='simulate'){ simulate(); return; }
+  if (t.id==='reset'){ S.extra={}; S.fresh={}; S.sheet=false; closeDetail(); $('toast').classList.remove('show'); render(); return; }
+  if (t.id==='d-close'){ closeDetail(); return; }
+  if (t.id==='d-share'){ tip('分享還沒做，先擺著'); return; }
+  if (t.id==='toast'){ t.classList.remove('show'); openDetail(t.getAttribute('data-badge'), true); return; }
+  if (t.getAttribute('data-tab')){ S.tab=t.getAttribute('data-tab'); S.sheet=false; render(); return; }
+  if (t.getAttribute('data-open')==='sheet'){ S.sheet=true; $('v-ach').scrollTop=0; render(); return; }
+  if (t.getAttribute('data-close')==='sheet'){ S.sheet=false; render(); return; }
+  if (t.getAttribute('data-set')){ var kv=t.getAttribute('data-set').split(':'); S[kv[0]]=kv[1]; render(); return; }
+  if (t.getAttribute('data-tip')){ tip(t.getAttribute('data-tip')); return; }
+  if (t.getAttribute('data-badge')){ openDetail(t.getAttribute('data-badge'), !!S.fresh[t.getAttribute('data-badge')]); return; }
+});
+
+/* 手機框縮到畫面放得下：窄螢幕只看寬度（頁面可以往下捲），桌機同時看高度 */
+function fit(){
+  var w=window.innerWidth, hh=window.innerHeight, pad=20;
+  var s=Math.min(1, (w-pad*2)/402);
+  if (w>=620) s=Math.min(s, Math.max(0.55, (hh-$('tools').offsetHeight-64)/874));
+  $('phone').style.transform='scale('+s.toFixed(4)+')';
+  $('fit').style.width=(402*s)+'px';
+  $('fit').style.height=(874*s)+'px';
+}
+window.addEventListener('resize', fit);
+render(); paint(); fit();
+</script>
+</body>
+</html>
