@@ -52,6 +52,9 @@ final class KeySoundPlayer {
     private static let peakLimit: Float = 0.95
     /// 聲音從送出到喇叭的緩衝（秒）：越短越跟手。系統不一定照給，給多少用多少
     private static let ioBufferSeconds = 0.005
+    /// 兩次按下隔多久以上（秒），輸出端的時間一格都沒走才算卡住。
+    /// 播放器在跑時每 5～20 毫秒就走一段
+    private static let stallGap = 0.25
 
     // 主執行緒用的。playable 有東西時背景一定沒在動播放器，主執行緒才可以碰它
     private var playable: Playable?
@@ -65,6 +68,14 @@ final class KeySoundPlayer {
     private var nextVoice = 0
     private var lastIndex: [Pool: Int] = [:]
     private var observers: [NSObjectProtocol] = []
+    /// 鍵盤用的才記按鍵聲紀錄（KeySoundStats），App 試聽不記
+    private let recordsStats: Bool
+    /// 這次叫出的按鍵聲紀錄，收起時存
+    private var stats: KeySoundStats?
+    /// 音訊被打斷、或發現播放器卡住：下一次開播放器時整個拆掉重建
+    private var needsRebuild = false
+    /// 上一次按下時輸出端走到第幾格、那是什麼時候（看播放器有沒有卡住用）
+    private var lastRender: (sample: AVAudioFramePosition, at: CFTimeInterval)?
 
     // 背景（queue）用的
     private let queue = DispatchQueue(label: "org.domyweb.bigkeyboard.keysound", qos: .userInitiated)
@@ -75,15 +86,15 @@ final class KeySoundPlayer {
     private var sounds: [Pool: [AVAudioPCMBuffer]] = [:]
     private var loadedPack: String?
 
-    init() {
+    /// recordsStats：鍵盤傳 true，每次叫出記一筆按鍵聲紀錄
+    init(recordsStats: Bool = false) {
+        self.recordsStats = recordsStats
         // 插拔耳機、講完電話：系統會把播放器停掉，先在背景開回來，不等下一顆鍵
         let center = NotificationCenter.default
         for name in [Notification.Name.AVAudioEngineConfigurationChange, AVAudioSession.interruptionNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: nil) { [weak self] note in
-                let kind = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-                guard kind != AVAudioSession.InterruptionType.began.rawValue else { return }
                 // 通知可能是播放器自己的執行緒發的、正鎖著播放器：不等主執行緒，排進去就好，免得互等
-                DispatchQueue.main.async { self?.restartIfStopped() }
+                DispatchQueue.main.async { self?.audioChanged(note) }
             })
         }
     }
@@ -107,12 +118,16 @@ final class KeySoundPlayer {
     /// 換一套（nil = 不用聲音包），並在背景把播放器開起來待命。已經是這一套就不重讀音檔。
     /// 好了（或開不起來）在主執行緒叫 done
     func load(pack: String?, from bundle: Bundle, then done: (() -> Void)? = nil) {
+        if recordsStats {
+            stats?.save()
+            stats = pack.map { KeySoundStats(pack: $0) }
+        }
         let same = pack == wantedPack
         wantedPack = pack
         wantedBundle = bundle
         active = true
-        // 本來就沒用聲音包、或同一套正開著：不用動
-        if same, pack == nil || (playable != nil && engine.isRunning) {
+        // 本來就沒用聲音包、或同一套正開著（而且沒被打斷過）：不用動
+        if same, !needsRebuild, pack == nil || (playable != nil && engine.isRunning) {
             done?()
             return
         }
@@ -121,19 +136,26 @@ final class KeySoundPlayer {
 
     /// 鍵盤收起時停掉，不在背景空轉。下次叫出來 load 會再開
     func stop() {
+        stats?.save()
+        stats = nil
         active = false
         guard wantedPack != nil else { return }
         turn += 1
         playable = nil
         preparing = false
-        queue.async { self.engine.stop() }
+        // 整個拆掉，下次叫出換一個新的播放器
+        // （2026-12-09 真機：停了再開同一個，說在跑卻沒聲音）
+        queue.async { self.teardown() }
     }
 
     /// 播一下。回傳 false 表示還沒準備好、這一套沒有這一聲可播、或播放器開不起來（呼叫的人自己決定要不要改播別的）
     @discardableResult
     func play(_ stroke: Stroke, bigKey: Bool) -> Bool {
-        guard let playable, engine.isRunning else {
-            // 被系統停掉、還沒開回來：在背景重開，這一下不等
+        guard let playable, engine.isRunning, !needsRebuild, stroke == .up || !renderStalled() else {
+            if stroke == .down {
+                stats?.note(playable == nil ? .notReady : .notRunning)
+            }
+            // 被系統停掉、被打斷、卡住、還沒開回來：在背景重開，這一下不等
             if active, !preparing {
                 prepare()
             }
@@ -144,7 +166,12 @@ final class KeySoundPlayer {
         let big: Pool = stroke == .down ? .bigKey : .bigKeyUp
         // 這一套沒有大鍵的音檔就用一般鍵的
         let pool = bigKey && sounds[big]?.isEmpty == false ? big : regular
-        guard let list = sounds[pool], !list.isEmpty else { return false }
+        guard let list = sounds[pool], !list.isEmpty else {
+            if stroke == .down {
+                stats?.note(.noSound)
+            }
+            return false
+        }
         var index = Int.random(in: 0 ..< list.count)
         if list.count > 1, index == lastIndex[pool] {
             index = (index + 1) % list.count
@@ -158,12 +185,45 @@ final class KeySoundPlayer {
         if !voice.isPlaying {
             voice.play()
         }
+        stats?.scheduled += 1
         return true
     }
 
-    private func restartIfStopped() {
-        guard playable != nil, !engine.isRunning else { return }
-        prepare()
+    /// 音訊被打斷（開始、結束都算）、音訊設定改變。
+    /// 2026-12-09 多米真機：播放器說準備好了，打字卻整段沒聲音。
+    /// 懷疑是被打斷後播放器還以為自己在跑；以前打斷開始不理，
+    /// 結束或設定改變時也只在播放器停了才重開。現在被打斷就整個拆掉重建；
+    /// 設定改變照舊只在停了才重開（開播放器自己也會引發這個通知，
+    /// 每次都重建會一直轉）
+    private func audioChanged(_ note: Notification) {
+        stats?.note(note)
+        let kind = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+        let began = kind == AVAudioSession.InterruptionType.began.rawValue
+        if note.name == .AVAudioEngineConfigurationChange {
+            guard playable != nil, !engine.isRunning else { return }
+        } else {
+            needsRebuild = true
+        }
+        // 打斷剛開始時開也開不起來：等結束、或下一次按鍵再開
+        if active, !preparing, !began {
+            prepare()
+        }
+    }
+
+    /// 播放器說在跑，輸出端的時間卻停著沒走：以為在播、其實沒出聲。
+    /// 每按一下看一次，跟上一次比：隔了 stallGap 以上卻一格都沒走，就算卡住，標記要重建
+    private func renderStalled() -> Bool {
+        let now = CACurrentMediaTime()
+        let time = engine.outputNode.lastRenderTime
+        let sample = time.map { $0.isSampleTimeValid ? $0.sampleTime : -1 } ?? -1
+        defer { lastRender = (sample, now) }
+        // 上一次要讀得到時間才算：讀不到（nil）時不判斷，免得把正常的播放器一直拆掉
+        guard let last = lastRender, last.sample >= 0, sample == last.sample, now - last.at > Self.stallGap else {
+            return false
+        }
+        stats?.stalled += 1
+        needsRebuild = true
+        return true
     }
 
     /// 背景讀音檔、開播放器，好了才交給主執行緒用
@@ -171,8 +231,17 @@ final class KeySoundPlayer {
         turn += 1
         playable = nil
         preparing = true
+        lastRender = nil
+        let rebuild = needsRebuild
+        needsRebuild = false
+        if rebuild {
+            stats?.rebuilt += 1
+        }
         let (turn, pack, bundle) = (turn, wantedPack, wantedBundle)
         queue.async {
+            if rebuild {
+                self.teardown()
+            }
             let began = CACurrentMediaTime()
             if pack != self.loadedPack {
                 self.unload()
@@ -184,10 +253,12 @@ final class KeySoundPlayer {
             let read = CACurrentMediaTime()
             let ready = self.start() ? Playable(voices: self.voices, sounds: self.sounds) : nil
             let started = CACurrentMediaTime()
+            let state = KeySoundStats.snapshot()
             DispatchQueue.main.async {
                 if turn == self.turn {
                     self.playable = ready
                     self.preparing = false
+                    self.stats?.apply(state)
                     if ready != nil {
                         OpenTiming.soundReady(read: read - began, start: started - read)
                     }
@@ -296,6 +367,18 @@ final class KeySoundPlayer {
             return big ? .bigKeyUp : .keyUp
         }
         return big ? .bigKey : .key
+    }
+
+    /// 整個播放器拆掉：下次 start 換一個新的 AVAudioEngine、
+    /// 重新接上播放器（音檔留著不重讀）
+    private func teardown() {
+        for voice in voices {
+            voice.stop()
+            engine.detach(voice)
+        }
+        engine.stop()
+        engine = AVAudioEngine()
+        voices = []
     }
 
     /// 換成別套或不用聲音包：先停掉，沒音檔就不讓播放器空轉

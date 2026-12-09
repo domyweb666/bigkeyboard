@@ -45,9 +45,12 @@ extension KeyboardViewController {
             break
         default:
             // 其餘都是聲音包（KeySoundStyle.pack 不是 nil）。
-            // 這一套的音檔沒包進來、播放器還沒在背景開好、或開不起來，就退回系統的按鍵聲，不要變成沒聲音
+            // 這一套的音檔沒包進來、播放器還沒在背景開好、或開不起來，
+            // 就退回系統鍵盤的按鍵聲，不要變成沒聲音。不用 playInputClick：
+            // 那個跟著 iPhone 的「鍵盤回饋 → 聲音」，關著就一樣沒聲音
+            // （2026-12-09 真機整段無聲）
             if !Self.keySoundPlayer.play(.down, bigKey: bigKey) {
-                UIDevice.current.playInputClick()
+                AudioServicesPlaySystemSound(systemSound)
             }
         }
     }

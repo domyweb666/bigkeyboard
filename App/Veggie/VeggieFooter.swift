@@ -23,7 +23,7 @@ struct VeggieFooter: View {
             }
             .contentShape(Rectangle())
             .onLongPressGesture {
-                UIPasteboard.general.string = Feedback.diagnostics + OpenTiming.report
+                UIPasteboard.general.string = Feedback.diagnostics + OpenTiming.report + KeySoundStats.report
                 show(VeggieText.diagnosticsCopied)
             }
             .accessibilityHint("長按複製版本資訊")
