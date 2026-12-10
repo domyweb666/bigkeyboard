@@ -62,10 +62,11 @@ struct KeyHapticFeelPicker: View {
             }
             .padding(.vertical, Gap.s3)
         }
-        .alert(naming == .new ? "幫這個手感取個名字" : "重新命名", isPresented: namingShown) {
+        // presenting：按「存」時 isPresented 可能已經先被設成 false（naming 變 nil），所以把是哪一種帶進來
+        .alert(namingTitle, isPresented: namingShown, presenting: naming) { kind in
             TextField("名字", text: $draftName)
             Button("存") {
-                commitName()
+                commitName(kind)
             }
             Button("取消", role: .cancel) {}
         }
@@ -134,6 +135,10 @@ struct KeyHapticFeelPicker: View {
         return feel
     }
 
+    private var namingTitle: String {
+        naming == .new ? "幫這個手感取個名字" : "重新命名"
+    }
+
     private var namingShown: Binding<Bool> {
         Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })
     }
@@ -151,11 +156,11 @@ struct KeyHapticFeelPicker: View {
         naming = kind
     }
 
-    private func commitName() {
+    private func commitName(_ kind: Naming) {
         let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
         defer { naming = nil }
         guard !name.isEmpty else { return }
-        switch naming {
+        switch kind {
         case .new:
             let feel = KeyHapticSavedFeel(name: name, tuning: tuning)
             saved.append(feel)
@@ -163,8 +168,6 @@ struct KeyHapticFeelPicker: View {
         case let .rename(id):
             guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
             saved[index].name = name
-        case nil:
-            return
         }
         KeyHapticSavedFeel.store(saved)
     }
