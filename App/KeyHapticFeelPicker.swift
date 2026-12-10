@@ -150,7 +150,14 @@ struct KeyHapticFeelPicker: View {
     }
 
     private var namingShown: Binding<Bool> {
-        Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })
+        Binding(
+            get: { naming != nil },
+            set: { shown in
+                if !shown {
+                    naming = nil
+                }
+            }
+        )
     }
 
     // MARK: - 動作
