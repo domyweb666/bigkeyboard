@@ -57,6 +57,9 @@ extension KeyboardViewController {
         Self.keyHapticPlayer.apply(hasFullAccess ? KeyHapticTuning.saved : .standard)
         if keyHaptics, warm {
             Self.keyHapticPlayer.warmUp()
+        } else if !keyHaptics {
+            // 在 App 關掉了：引擎不等鍵盤收起就關
+            Self.keyHapticPlayer.stop()
         }
     }
 

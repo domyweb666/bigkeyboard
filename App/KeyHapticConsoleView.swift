@@ -54,6 +54,10 @@ struct KeyHapticConsoleView: View {
             player.apply(tuning)
             player.warmUp()
         }
+        // 離開這頁就關引擎，不空轉（主題頁 3D 鍵盤要震時會自己再開）
+        .onDisappear {
+            player.stop()
+        }
         .onChange(of: tuning) {
             tuning.save()
             player.apply(tuning)

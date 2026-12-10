@@ -97,8 +97,10 @@ final class KeyHapticPlayer {
                 count { $0.fine += 1 }
                 return
             } catch {
-                // 引擎說在跑、播放器卻開不了：多半是被停掉還沒收到通知。這一下用系統輕點，引擎下一下再開
+                // 引擎說在跑、播放器卻開不了：多半是被停掉還沒收到通知。這一下用系統輕點，
+                // 引擎下一下再開；這個播放器也不留，下一下重做（不然壞掉的會一直被拿出來用）
                 running = false
+                players[slot(for: kind)] = nil
                 count { $0.playFailed += 1 }
             }
         }
