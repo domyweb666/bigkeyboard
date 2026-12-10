@@ -265,7 +265,13 @@ enum SymbolLayout {
     }
 
     static func page1(chinese: Bool) -> [KeyRow] {
-        [
+        // 第三排中間那幾個（中文全形）。先拿出來：寫在算式裡的三元運算，新版 SwiftFormat 換行會擋
+        let punctuation = wide(
+            chinese,
+            ["-", "'", "\"", ":", ";", ",", "?"],
+            ["－", "‘’", "“”", "：", "；", "，", "？"]
+        )
+        return [
             texts(["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]),
             wide(
                 chinese,
@@ -277,10 +283,7 @@ enum SymbolLayout {
                 ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"],
                 ["！", "＠", "＃", "＄", "％", "＾", "＆", "＊", "（", "）"]
             ),
-            [KeySpec("1/2", .switchMode(.symbols2), width: 1.3, function: true)]
-                + texts(chinese
-                    ? ["－", "‘’", "“”", "：", "；", "，", "？"]
-                    : ["-", "'", "\"", ":", ";", ",", "?"])
+            [KeySpec("1/2", .switchMode(.symbols2), width: 1.3, function: true)] + punctuation
                 + [FunctionKeys.backspace(width: 1.3)],
             bottom(chinese: chinese),
         ]
