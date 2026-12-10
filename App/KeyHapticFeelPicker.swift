@@ -53,6 +53,11 @@ struct KeyHapticFeelPicker: View {
                     LazyVGrid(columns: Self.columns, spacing: Gap.s2) {
                         presetCards(group)
                     }
+                    if group.title == KeyHapticPresetGroup.soundTitle {
+                        FollowSoundRow { preset in
+                            choose(.preset(preset.name), preset.tuning)
+                        }
+                    }
                 }
                 GroupHeader(title: "自己存的")
                 LazyVGrid(columns: Self.columns, spacing: Gap.s2) {
@@ -226,6 +231,38 @@ private extension KeyHapticTuning {
         case .system:
             String(format: "系統輕點・%@｜力道 %.2f", style.title, letter.intensity)
         }
+    }
+}
+
+/// 「配按鍵聲」那組底下的開關：開著的話，在設定頁換按鍵聲，震動跟著換成同名那張。
+/// 打開的當下就換成現在這套聲音配的那張（沒有配的不換）。底下一行寫現在的按鍵聲配哪一張
+private struct FollowSoundRow: View {
+    /// 打開時換成這一張
+    let turnedOn: (KeyHapticPreset) -> Void
+
+    @AppStorage(KeyHapticFollowsSound.storageKey, store: SpaceKeySetting.defaults)
+    private var follows = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Gap.s1) {
+            VeggieToggleRow(icon: "speaker.wave.2", title: "選按鍵聲時，震動跟著換", isOn: $follows)
+            Text(note)
+                .font(Typo.footnote.font)
+                .foregroundStyle(Ink.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onChange(of: follows) { _, on in
+            guard on, let preset = KeyHapticPreset.matched(for: KeySoundStyle.saved) else { return }
+            turnedOn(preset)
+        }
+    }
+
+    private var note: String {
+        let sound = KeySoundStyle.saved
+        guard KeyHapticPreset.matched(for: sound) != nil else {
+            return "現在的按鍵聲「\(sound.title)」沒有配好的震動，換它時震動不變。"
+        }
+        return "現在的按鍵聲「\(sound.title)」配同名那張。"
     }
 }
 

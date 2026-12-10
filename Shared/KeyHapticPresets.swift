@@ -27,11 +27,16 @@ struct KeyHapticPresetGroup: Identifiable {
     }
 
     static let recommendedTitle = "推薦"
+    /// 這一組底下多一個「震動跟著按鍵聲換」的開關
+    static let soundTitle = "配按鍵聲"
 
     static let groups = [
         KeyHapticPresetGroup(title: recommendedTitle, presets: recommended),
         KeyHapticPresetGroup(title: "機械軸", presets: switches),
-        KeyHapticPresetGroup(title: "配按鍵聲", presets: KeySoundStyle.allCases.compactMap(matched(for:))),
+        KeyHapticPresetGroup(
+            title: soundTitle,
+            presets: KeySoundStyle.allCases.compactMap { KeyHapticPreset.matched(for: $0) }
+        ),
     ].filter { !$0.presets.isEmpty }
 
     // MARK: - 推薦
@@ -180,11 +185,113 @@ struct KeyHapticPresetGroup: Identifiable {
         min(max((value / KeyHapticTuning.step).rounded() * KeyHapticTuning.step, 0), 1)
     }
 
-    // MARK: - 配按鍵聲
+}
 
-    /// 配某一套按鍵聲的手感：數值從那套聲音量出來（docs/measure_keysound_haptics.py 量每一聲的起音、
-    /// 兩段聲音隔多久、悶脆），量好再填。還沒量的回傳 nil，這一組就整組不顯示
-    static func matched(for _: KeySoundStyle) -> KeyHapticPreset? {
-        nil
+// MARK: - 配按鍵聲
+
+extension KeyHapticPreset {
+    /// 配某一套按鍵聲的手感，卡片名字就是那套聲音的名字。系統的聲音、三種按鍵聲、關閉沒有（nil）
+    static func matched(for style: KeySoundStyle) -> KeyHapticPreset? {
+        guard let feel = soundFeels[style] else { return nil }
+        return KeyHapticPreset(name: style.title, detail: feel.detail, tuning: feel.tuning)
+    }
+
+    /// 數值從每套聲音量出來（docs/measure_keysound_haptics.py，方法和量到的在
+    /// .vibe/手感對照-2026-12-10-震動/聲音量測.md）：撞到底那一下的頻率高低換成銳利度、
+    /// 聲音多飽換成力道、拖多久換成尾巴，喀噠、喀啦量到觸底前早 6～7 毫秒有一聲喀。
+    /// 量完再手調過（2026-12-10）：
+    /// - 嗶聲是電子聲、量出來太重，調輕（0.85 → 0.65）、拿掉尾巴
+    /// - 大鍵至少比字鍵重 0.05（量出來有的比字鍵輕，打起來分不出大鍵）
+    /// - 放開乘 0.6，對齊彈回聲播放時的大小
+    /// 沒寫前一下的就是沒有；放開力道沒寫的是那套沒有彈回聲，放開不震
+    private static let soundFeels: [KeySoundStyle: (detail: String, tuning: KeyHapticTuning)] = [
+        .thocky: ("悶而厚，觸底帶一點餘震，放開輕輕一下", sound(
+            letter: tap(0.75, 0.45, 10), big: tap(0.8, 0.25, 15), release: tap(0.2, 0.7, 5), repeatIntensity: 0.45
+        )),
+        .asmr: ("輕、乾淨，按下放開都很收斂", sound(
+            letter: tap(0.5, 0.55, 0), big: tap(0.6, 0.45, 0), release: tap(0.15, 0.6, 0), repeatIntensity: 0.3
+        )),
+        .creamy: ("偏悶偏軟，放開不震", sound(
+            letter: tap(0.65, 0.35, 0), big: tap(0.7, 0.35, 5), repeatIntensity: 0.4
+        )),
+        .blue: ("觸底前先一聲小小的喀", sound(
+            pre: click(0.2, gapMs: 7),
+            letter: tap(0.6, 0.65, 0), big: tap(0.65, 0.55, 0), release: tap(0.2, 0.6, 5), repeatIntensity: 0.35
+        )),
+        .firstclick: ("偏脆，大鍵厚一點，放開輕一下", sound(
+            letter: tap(0.55, 0.6, 0), big: tap(0.6, 0.4, 10), release: tap(0.2, 0.55, 10), repeatIntensity: 0.35
+        )),
+        .mad: ("輕、乾，一下一下很俐落", sound(
+            letter: tap(0.5, 0.5, 0), big: tap(0.55, 0.5, 0), release: tap(0.15, 0.55, 0), repeatIntensity: 0.3
+        )),
+        .verve: ("很脆很短，大鍵更亮", sound(
+            letter: tap(0.55, 0.8, 0), big: tap(0.6, 0.9, 0), release: tap(0.15, 0.55, 0), repeatIntensity: 0.3
+        )),
+        .mini: ("按下、放開都先喀一聲", sound(
+            pre: click(0.45, gapMs: 7),
+            letter: tap(0.7, 0.7, 5), big: tap(0.75, 0.85, 10),
+            releasePre: click(0.2, gapMs: 6), release: tap(0.2, 0.7, 10), repeatIntensity: 0.4
+        )),
+        .beep: ("短而脆，放開不震", sound(
+            letter: tap(0.65, 0.7, 0), big: tap(0.7, 0.6, 0), repeatIntensity: 0.4
+        )),
+        .beans: ("重、悶，每一下拖一段尾巴", sound(
+            letter: tap(0.8, 0.45, 30), big: tap(0.85, 0.3, 30), repeatIntensity: 0.5
+        )),
+        .woodblock: ("重而厚，大鍵尾巴更長", sound(
+            letter: tap(0.8, 0.45, 25), big: tap(0.85, 0.4, 35), repeatIntensity: 0.5
+        )),
+        .typewriter: ("很脆很硬，像敲在金屬上", sound(
+            letter: tap(0.7, 1, 10), big: tap(0.75, 0.9, 10), repeatIntensity: 0.45
+        )),
+        .laptop: ("偏脆、帶一點尾巴，大鍵比較重", sound(
+            letter: tap(0.65, 0.75, 15), big: tap(0.8, 0.8, 25), repeatIntensity: 0.4
+        )),
+    ]
+
+    private static func tap(_ intensity: Double, _ sharpness: Double, _ tailMs: Double) -> KeyHapticTuning.Tap {
+        KeyHapticTuning.Tap(intensity: intensity, sharpness: sharpness, tailMs: tailMs)
+    }
+
+    /// 喀：銳利度都是 1
+    private static func click(_ intensity: Double, gapMs: Double) -> KeyHapticTuning.Pre {
+        KeyHapticTuning.Pre(kind: .click, intensity: intensity, sharpness: 1, gapMs: gapMs)
+    }
+
+    private static func sound(
+        pre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
+        letter: KeyHapticTuning.Tap,
+        big: KeyHapticTuning.Tap,
+        releasePre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
+        release: KeyHapticTuning.Tap = KeyHapticTuning.standard.release,
+        repeatIntensity: Double
+    ) -> KeyHapticTuning {
+        KeyHapticTuning(
+            engine: .fine,
+            pre: pre,
+            letter: letter,
+            big: big,
+            releasePre: releasePre,
+            release: release,
+            repeatIntensity: repeatIntensity
+        )
+    }
+}
+
+/// 「選按鍵聲時，震動跟著換」（2026-12-10 多米）：開著的話，在設定頁換按鍵聲，
+/// 震動就換成那套聲音配好的手感（沒有配的不換）。存在 App Group，預設關；「清除所有資料」一起清
+enum KeyHapticFollowsSound {
+    static let storageKey = "keyHapticFollowsSound"
+
+    static var isOn: Bool {
+        SpaceKeySetting.defaults?.bool(forKey: storageKey) ?? false
+    }
+
+    /// 開著、這套聲音有配好的手感：存成現在的震動（save 會通知開著的鍵盤），回傳它讓 App 的播放器也換。
+    /// 沒開或沒有配的回傳 nil，什麼都不動
+    static func follow(_ style: KeySoundStyle) -> KeyHapticTuning? {
+        guard isOn, let preset = KeyHapticPreset.matched(for: style) else { return nil }
+        preset.tuning.save()
+        return preset.tuning
     }
 }

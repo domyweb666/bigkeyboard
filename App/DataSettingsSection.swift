@@ -173,6 +173,7 @@ struct DataSettingsSection: View {
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticTuning.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticStats.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticSavedFeel.storageKey)
+        SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticFollowsSound.storageKey)
         KeyHapticPlayer.app.apply(.standard)
         KeyHapticTuning.postChanged()
         SpaceKeySetting.defaults?.removeObject(forKey: KeyDepthSetting.storageKey)

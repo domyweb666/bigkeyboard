@@ -1,0 +1,392 @@
+{
+  "thocky": {
+    "letter": {
+      "intensity": 0.75,
+      "sharpness": 0.45,
+      "tailMs": 10
+    },
+    "big": {
+      "intensity": 0.75,
+      "sharpness": 0.25,
+      "tailMs": 15
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0.35,
+      "sharpness": 0.7,
+      "tailMs": 5
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.45
+  },
+  "asmr": {
+    "letter": {
+      "intensity": 0.5,
+      "sharpness": 0.55,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.6,
+      "sharpness": 0.45,
+      "tailMs": 0
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0.25,
+      "sharpness": 0.6,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.3
+  },
+  "creamy": {
+    "letter": {
+      "intensity": 0.65,
+      "sharpness": 0.35,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.6,
+      "sharpness": 0.35,
+      "tailMs": 5
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.4
+  },
+  "blue": {
+    "letter": {
+      "intensity": 0.6,
+      "sharpness": 0.65,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.65,
+      "sharpness": 0.55,
+      "tailMs": 0
+    },
+    "pre": {
+      "kind": "click",
+      "intensity": 0.2,
+      "sharpness": 1.0,
+      "gapMs": 7
+    },
+    "release": {
+      "intensity": 0.3,
+      "sharpness": 0.6,
+      "tailMs": 5
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.35
+  },
+  "firstclick": {
+    "letter": {
+      "intensity": 0.55,
+      "sharpness": 0.6,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.6,
+      "sharpness": 0.4,
+      "tailMs": 10
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0.3,
+      "sharpness": 0.55,
+      "tailMs": 10
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.35
+  },
+  "mad": {
+    "letter": {
+      "intensity": 0.5,
+      "sharpness": 0.5,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.55,
+      "sharpness": 0.5,
+      "tailMs": 0
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0.25,
+      "sharpness": 0.55,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.3
+  },
+  "verve": {
+    "letter": {
+      "intensity": 0.55,
+      "sharpness": 0.8,
+      "tailMs": 0
+    },
+    "big": {
+      "intensity": 0.6,
+      "sharpness": 0.9,
+      "tailMs": 0
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0.25,
+      "sharpness": 0.55,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.3
+  },
+  "mini": {
+    "letter": {
+      "intensity": 0.7,
+      "sharpness": 0.7,
+      "tailMs": 5
+    },
+    "big": {
+      "intensity": 0.7,
+      "sharpness": 0.85,
+      "tailMs": 10
+    },
+    "pre": {
+      "kind": "click",
+      "intensity": 0.45,
+      "sharpness": 1.0,
+      "gapMs": 7
+    },
+    "release": {
+      "intensity": 0.35,
+      "sharpness": 0.7,
+      "tailMs": 10
+    },
+    "releasePre": {
+      "kind": "click",
+      "intensity": 0.2,
+      "sharpness": 1.0,
+      "gapMs": 6
+    },
+    "repeatIntensity": 0.4
+  },
+  "beep": {
+    "letter": {
+      "intensity": 0.85,
+      "sharpness": 0.7,
+      "tailMs": 15
+    },
+    "big": {
+      "intensity": 0.95,
+      "sharpness": 0.6,
+      "tailMs": 15
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.5
+  },
+  "beans": {
+    "letter": {
+      "intensity": 0.8,
+      "sharpness": 0.45,
+      "tailMs": 30
+    },
+    "big": {
+      "intensity": 0.85,
+      "sharpness": 0.3,
+      "tailMs": 30
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.5
+  },
+  "woodblock": {
+    "letter": {
+      "intensity": 0.8,
+      "sharpness": 0.45,
+      "tailMs": 25
+    },
+    "big": {
+      "intensity": 0.75,
+      "sharpness": 0.4,
+      "tailMs": 35
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.5
+  },
+  "typewriter": {
+    "letter": {
+      "intensity": 0.7,
+      "sharpness": 1.0,
+      "tailMs": 10
+    },
+    "big": {
+      "intensity": 0.75,
+      "sharpness": 0.9,
+      "tailMs": 10
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.45
+  },
+  "laptop": {
+    "letter": {
+      "intensity": 0.65,
+      "sharpness": 0.75,
+      "tailMs": 15
+    },
+    "big": {
+      "intensity": 0.8,
+      "sharpness": 0.8,
+      "tailMs": 25
+    },
+    "pre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "release": {
+      "intensity": 0,
+      "sharpness": 0,
+      "tailMs": 0
+    },
+    "releasePre": {
+      "kind": "none",
+      "intensity": 0,
+      "sharpness": 0,
+      "gapMs": 0
+    },
+    "repeatIntensity": 0.4
+  }
+}

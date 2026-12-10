@@ -140,6 +140,10 @@ struct KeyboardSettingsSection: View {
             KeySoundPreview.play(style)
             // 成就「試音」：聽過幾種
             Achievements.recordSound(style)
+            // 震動操控台「選按鍵聲時，震動跟著換」開著：震動換成這套聲音配好的手感
+            if let tuning = KeyHapticFollowsSound.follow(style) {
+                KeyHapticPlayer.app.apply(tuning)
+            }
         }
         if keySound.pack != nil {
             DomyDivider()
