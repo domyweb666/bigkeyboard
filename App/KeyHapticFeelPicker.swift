@@ -226,7 +226,7 @@ private extension KeyHapticTuning {
         switch engine {
         case .fine:
             String(format: "細調｜力道 %.2f、銳利 %.2f", letter.intensity, letter.sharpness)
-                + (pre.kind == .none ? "" : "，觸底前\(pre.kind.title)")
+                + (pre.isActive ? "，觸底前\(pre.kind.title)" : "")
                 + (release.intensity > 0 || releasePre.isActive ? "，放開也震" : "")
         case .system:
             String(format: "系統輕點・%@｜力道 %.2f", style.title, letter.intensity)
