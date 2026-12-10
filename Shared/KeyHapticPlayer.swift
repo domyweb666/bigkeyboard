@@ -90,7 +90,8 @@ final class KeyHapticPlayer {
 
     func play(_ kind: Kind) {
         let hit = tap(for: kind)
-        guard hit.intensity > 0 else { return }
+        // 放開的力道是 0、但回頂前那一下有開：細調還是要震（只震前面那一下）
+        guard hit.intensity > 0 || (usesFine && pre(for: kind).isActive) else { return }
         if usesFine, let player = readyPlayer(for: slot(for: kind)) {
             do {
                 try player.start(atTime: CHHapticTimeImmediate)
@@ -104,6 +105,8 @@ final class KeyHapticPlayer {
                 count { $0.playFailed += 1 }
             }
         }
+        // 系統輕點一次只能震一下：只震觸底（回頂）那一下，前面那一下沒辦法
+        guard hit.intensity > 0 else { return }
         if usesFine {
             count { $0.fallback += 1 }
         } else {
@@ -148,6 +151,15 @@ final class KeyHapticPlayer {
         }
     }
 
+    /// 觸底前、回頂前那一下。連刪沒有（手指沒抬起來，不會再過一次凸點）
+    private func pre(for kind: Kind) -> KeyHapticTuning.Pre {
+        switch kind {
+        case .press: tuning.pre
+        case .release: tuning.releasePre
+        case .repeatTick: KeyHapticTuning.Pre()
+        }
+    }
+
     /// 連刪的那一下：銳利度跟字鍵一樣、不帶尾巴
     private var repeatTap: KeyHapticTuning.Tap {
         KeyHapticTuning.Tap(intensity: tuning.repeatIntensity, sharpness: tuning.letter.sharpness, tailMs: 0)
@@ -170,8 +182,10 @@ final class KeyHapticPlayer {
         if let player = players[slot] {
             return player
         }
-        let hit = tap(for: kind(of: slot))
-        guard let pattern = try? hit.pattern(), let player = try? engine.makePlayer(with: pattern) else {
+        let slotKind = kind(of: slot)
+        guard let pattern = try? tap(for: slotKind).pattern(after: pre(for: slotKind)),
+              let player = try? engine.makePlayer(with: pattern)
+        else {
             return nil
         }
         players[slot] = player
@@ -278,21 +292,34 @@ private extension KeyHapticTuning.Style {
 }
 
 private extension KeyHapticTuning.Tap {
-    /// 一點（transient）＋可有可無的尾巴（continuous，力道從一半慢慢降到 0，銳利度再低一點）
-    func pattern() throws -> CHHapticPattern {
+    /// 前面那一下（凸點或喀，沒有就跳過）＋一點（transient）＋可有可無的尾巴
+    /// （continuous，力道從一半慢慢降到 0，銳利度再低一點）。
+    /// 有前面那一下時，觸底（回頂）那一點和尾巴整段往後挪 gapMs。
+    /// 這一下力道是 0（放開不震）就只有前面那一下
+    func pattern(after pre: KeyHapticTuning.Pre) throws -> CHHapticPattern {
+        var events: [CHHapticEvent] = []
+        var curves: [CHHapticParameterCurve] = []
+        var start: TimeInterval = 0
+        if pre.isActive {
+            start = pre.gapMs / 1000
+            events.append(pre.event(hitAt: start))
+            if let curve = pre.curve(hitAt: start) {
+                curves.append(curve)
+            }
+        }
+        guard intensity > 0 else {
+            return try CHHapticPattern(events: events, parameterCurves: curves)
+        }
         let strength = Float(intensity)
         let edge = Float(sharpness)
-        var events = [
-            CHHapticEvent(
-                eventType: .hapticTransient,
-                parameters: [
-                    CHHapticEventParameter(parameterID: .hapticIntensity, value: strength),
-                    CHHapticEventParameter(parameterID: .hapticSharpness, value: edge),
-                ],
-                relativeTime: 0
-            ),
-        ]
-        var curves: [CHHapticParameterCurve] = []
+        events.append(CHHapticEvent(
+            eventType: .hapticTransient,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: strength),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: edge),
+            ],
+            relativeTime: start
+        ))
         if tailMs > 0 {
             let duration = tailMs / 1000
             events.append(CHHapticEvent(
@@ -301,7 +328,7 @@ private extension KeyHapticTuning.Tap {
                     CHHapticEventParameter(parameterID: .hapticIntensity, value: strength * 0.5),
                     CHHapticEventParameter(parameterID: .hapticSharpness, value: edge * 0.5),
                 ],
-                relativeTime: 0,
+                relativeTime: start,
                 duration: duration
             ))
             curves.append(CHHapticParameterCurve(
@@ -310,9 +337,55 @@ private extension KeyHapticTuning.Tap {
                     CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 1),
                     CHHapticParameterCurve.ControlPoint(relativeTime: duration, value: 0),
                 ],
-                relativeTime: 0
+                relativeTime: start
             ))
         }
         return try CHHapticPattern(events: events, parameterCurves: curves)
+    }
+}
+
+private extension KeyHapticTuning.Pre {
+    /// 凸點那一小段最長多久、第幾秒升到最大
+    static let bumpLength: TimeInterval = 0.012
+    static let bumpPeak: TimeInterval = 0.004
+
+    /// 凸點要做成一小段（先升再降）；喀、或間隔短到放不下凸點，就是很短的一點
+    func isHump(hitAt hit: TimeInterval) -> Bool {
+        kind == .bump && hit > Self.bumpPeak
+    }
+
+    /// hit：觸底（回頂）那一下從第幾秒開始
+    func event(hitAt hit: TimeInterval) -> CHHapticEvent {
+        let parameters = [
+            CHHapticEventParameter(parameterID: .hapticIntensity, value: Float(intensity)),
+            CHHapticEventParameter(parameterID: .hapticSharpness, value: Float(sharpness)),
+        ]
+        guard isHump(hitAt: hit) else {
+            return CHHapticEvent(eventType: .hapticTransient, parameters: parameters, relativeTime: 0)
+        }
+        return CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: parameters,
+            relativeTime: 0,
+            duration: min(Self.bumpLength, hit)
+        )
+    }
+
+    /// 凸點的形狀：力道 0 → 4 毫秒到最大 → 12 毫秒回到 0，像一個鈍鈍的小山。
+    /// 這條曲線管的是整個 pattern 同一時間的所有震動，不是只管凸點：
+    /// 所以最後一定要在觸底那一下開始時回到 1，不然觸底那一下會被壓成 0 震不出來
+    func curve(hitAt hit: TimeInterval) -> CHHapticParameterCurve? {
+        guard isHump(hitAt: hit) else { return nil }
+        let length = min(Self.bumpLength, hit)
+        var points = [
+            CHHapticParameterCurve.ControlPoint(relativeTime: 0, value: 0),
+            CHHapticParameterCurve.ControlPoint(relativeTime: Self.bumpPeak, value: 1),
+        ]
+        // 間隔比凸點長：凸點先降回 0，空檔裡再升回 1（這段沒有東西在震）
+        if length < hit {
+            points.append(CHHapticParameterCurve.ControlPoint(relativeTime: length, value: 0))
+        }
+        points.append(CHHapticParameterCurve.ControlPoint(relativeTime: hit, value: 1))
+        return CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: points, relativeTime: 0)
     }
 }

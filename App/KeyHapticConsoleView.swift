@@ -36,9 +36,7 @@ struct KeyHapticConsoleView: View {
                         sample(.press(big: false))
                     }
                     engineSection
-                    tapSection("字鍵（注音、英文、標點）", tap: $tuning.letter, kind: .press(big: false))
-                    tapSection("大鍵（空白、刪除、換行、切換）", tap: $tuning.big, kind: .press(big: true))
-                    tapSection("放開（力道 0 就不震）", tap: $tuning.release, kind: .release)
+                    strokeSections
                     repeatSection
                     actionSection
                     KeyHapticExplainer()
@@ -119,9 +117,26 @@ struct KeyHapticConsoleView: View {
 
     private var engineFooter: String {
         switch tuning.engine {
-        case .fine: "細調用 Core Haptics：力道、銳利度、尾巴都能調。"
+        case .fine: "細調用 Core Haptics：力道、銳利度、尾巴都能調，觸底、回頂之前還能多一下凸點或喀。"
         case .system: "系統輕點是 iPhone 內建的五種輕點，只能調樣式和力道。改版前一直是「輕」。"
         }
+    }
+
+    /// 照一次按鍵的先後排：觸底前 → 觸底（字鍵、大鍵）→ 回頂前 → 回頂。前面那一下只有細調做得到
+    @ViewBuilder private var strokeSections: some View {
+        if tuning.engine == .fine {
+            KeyHapticPreSection(title: "觸底之前（凸點、喀）", pre: $tuning.pre) {
+                sample(.press(big: false))
+            }
+        }
+        tapSection("字鍵觸底", tap: $tuning.letter, kind: .press(big: false))
+        tapSection("大鍵觸底（空白、刪除、換行）", tap: $tuning.big, kind: .press(big: true))
+        if tuning.engine == .fine {
+            KeyHapticPreSection(title: "回頂之前", pre: $tuning.releasePre) {
+                sample(.release)
+            }
+        }
+        tapSection("放開・回頂（力道 0 就不震）", tap: $tuning.release, kind: .release)
     }
 
     private func tapSection(
@@ -172,8 +187,8 @@ struct KeyHapticConsoleView: View {
     }
 }
 
-/// 一條參數：名字、現在的值、滑桿。拉的時候每一格震一下，放開再震一下
-private struct TuningSlider: View {
+/// 一條參數：名字、現在的值、滑桿。拉的時候每一格震一下，放開再震一下（觸底前、回頂前那兩區也用）
+struct TuningSlider: View {
     let title: String
     @Binding var value: Double
     var range = KeyHapticTuning.range
@@ -216,6 +231,9 @@ private struct KeyHapticExplainer: View {
         ("尾巴", "點一下之後拖一小段慢慢變弱的震動，像鍵帽撞到底的厚度。太長的話快打會連成一串。"),
         ("放開", "手指離開時再輕震一下。真的機械鍵盤彈回來也有這一下，比按下輕很多才自然。"),
         ("大鍵", "空白、刪除、換行比字鍵悶一點、重一點，不用看就知道按到哪一類。"),
+        ("凸點", "觸底之前先過一個悶悶的小凸起，像茶軸的段落感。銳利度低一點比較像。"),
+        ("喀", "觸底之前先一聲短而脆的「喀」，像青軸。銳利度拉高，跟觸底那一下才分得開。"),
+        ("間隔", "前面那一下到觸底（或回頂）隔多久。太短兩下會黏成一下，太長快打時會拖。"),
     ]
 
     var body: some View {

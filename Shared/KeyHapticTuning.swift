@@ -66,21 +66,76 @@ struct KeyHapticTuning: Codable, Equatable {
         }
     }
 
+    /// 觸底（或回頂）之前多一下（2026-12-10 多米：要照機械軸的道理模仿手感）。
+    /// 機械軸按下去：段落軸先過一個凸點、有聲軸先「喀」一聲，然後才撞到底；放開時回程也可能先過一下，再彈回頂。
+    /// 原本一次按鍵只有一下，這裡補上前面那一下。只有細調用得到
+    struct Pre: Codable, Equatable {
+        enum Kind: String, Codable, CaseIterable, Identifiable {
+            /// 沒有：線性軸，直接觸底
+            case none
+            /// 凸點：悶悶的一小段，先升再降（段落軸，像茶軸）
+            case bump
+            /// 喀：很短、很脆的一點（有聲軸，像青軸）
+            case click
+
+            var id: String {
+                rawValue
+            }
+
+            var title: String {
+                switch self {
+                case .none: "無"
+                case .bump: "凸點"
+                case .click: "喀"
+                }
+            }
+        }
+
+        var kind = Kind.none
+        /// 力道 0～1
+        var intensity = 0.35
+        /// 銳利度 0～1：凸點低一點像、喀高一點像
+        var sharpness = 0.2
+        /// 這一下到觸底（或回頂）那一下隔多久（毫秒）
+        var gapMs = 18.0
+
+        /// 真的會多震這一下（選了凸點或喀、力道不是 0）
+        var isActive: Bool {
+            kind != .none && intensity > 0
+        }
+
+        /// 選「無」的時候其他幾條不用比（藏起來了）；其餘跟 Tap 一樣差不到半格算一樣
+        static func == (a: Pre, b: Pre) -> Bool {
+            guard a.kind == b.kind else { return false }
+            guard a.kind != .none else { return true }
+            return KeyHapticTuning.near(a.intensity, b.intensity) && KeyHapticTuning.near(a.sharpness, b.sharpness)
+                && abs(a.gapMs - b.gapMs) < KeyHapticTuning.gapStep / 2
+        }
+    }
+
     static func == (a: KeyHapticTuning, b: KeyHapticTuning) -> Bool {
-        a.engine == b.engine && a.style == b.style && a.letter == b.letter && a.big == b.big
-            && a.release == b.release && near(a.repeatIntensity, b.repeatIntensity)
+        a.engine == b.engine && a.style == b.style && a.pre == b.pre && a.letter == b.letter && a.big == b.big
+            && a.releasePre == b.releasePre && a.release == b.release
+            && near(a.repeatIntensity, b.repeatIntensity)
     }
 
     private static func near(_ a: Double, _ b: Double) -> Bool {
         abs(a - b) < step / 2
     }
 
+    // 照一次按鍵的先後排：觸底前 → 觸底（字鍵、大鍵）→ 回頂前 → 回頂（放開）。
+    // 新加的欄位舊版存的資料裡沒有，讀的時候要給預設值（檔案最下面的 init(from:)）
+
     var engine = Engine.system
     var style = Style.light
+    /// 觸底之前那一下（字鍵、大鍵都用）
+    var pre = Pre()
     /// 字鍵、注音、標點
     var letter = Tap(intensity: 0.7, sharpness: 0.6, tailMs: 0)
     /// 空白、刪除、換行、切換這些大鍵
     var big = Tap(intensity: 0.7, sharpness: 0.4, tailMs: 0)
+    /// 放開後、回頂之前那一下
+    var releasePre = Pre()
     /// 手指離開鍵的那一下（真的鍵盤彈回來也有一下）
     var release = Tap(intensity: 0, sharpness: 0.9, tailMs: 0)
     /// 按住刪除鍵連刪，每刪一下的力道（銳利度跟字鍵一樣）
@@ -97,6 +152,8 @@ struct KeyHapticTuning: Codable, Equatable {
     static let step = 0.05
     static let tailRange: ClosedRange<Double> = 0 ... 60
     static let tailStep = 5.0
+    static let gapRange: ClosedRange<Double> = 0 ... 40
+    static let gapStep = 1.0
 
     /// App Group 裡存的；沒存過、讀不到、格式不對都是 standard
     static var saved: KeyHapticTuning {
@@ -129,76 +186,45 @@ struct KeyHapticTuning: Codable, Equatable {
         func tap(_ name: String, _ t: Tap) -> String {
             String(format: "%@：力道 %.2f、銳利度 %.2f、尾巴 %.0f 毫秒", name, t.intensity, t.sharpness, t.tailMs)
         }
-        return [
+        /// 選「無」就不寫這一行
+        func preLine(_ name: String, _ p: Pre) -> String? {
+            guard p.kind != .none else { return nil }
+            return String(
+                format: "%@：%@、力道 %.2f、銳利度 %.2f、隔 %.0f 毫秒",
+                name,
+                p.kind.title,
+                p.intensity,
+                p.sharpness,
+                p.gapMs
+            )
+        }
+        let lines: [String?] = [
             "震法：\(engine.title)" + (engine == .system ? "・\(style.title)" : ""),
+            preLine("觸底前", pre),
             tap("字鍵", letter),
             tap("大鍵", big),
+            preLine("回頂前", releasePre),
             tap("放開", release),
             String(format: "連刪：力道 %.2f", repeatIntensity),
-        ].joined(separator: "\n")
+        ]
+        return lines.compactMap { $0 }.joined(separator: "\n")
     }
 }
 
-/// 操控台上的起點：先挑一個接近的，再一條一條拉
-struct KeyHapticPreset: Identifiable {
-    let name: String
-    /// 一句話說它是什麼感覺
-    let detail: String
-    let tuning: KeyHapticTuning
-
-    var id: String {
-        name
+extension KeyHapticTuning {
+    /// 從存的 JSON 讀：沒有的欄位用預設值。2026-12-10 加了觸底前、回頂前（pre、releasePre），
+    /// 之前存的沒有這兩個；不這樣讀會整組讀不出來，現在的參數和自己存的手感都會默默變回原本的。
+    /// 寫在 extension 裡，自動產生的逐欄 init（推薦手感用的）才不會不見
+    init(from decoder: Decoder) throws {
+        self.init()
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        engine = try container.decodeIfPresent(Engine.self, forKey: .engine) ?? engine
+        style = try container.decodeIfPresent(Style.self, forKey: .style) ?? style
+        pre = try container.decodeIfPresent(Pre.self, forKey: .pre) ?? pre
+        letter = try container.decodeIfPresent(Tap.self, forKey: .letter) ?? letter
+        big = try container.decodeIfPresent(Tap.self, forKey: .big) ?? big
+        releasePre = try container.decodeIfPresent(Pre.self, forKey: .releasePre) ?? releasePre
+        release = try container.decodeIfPresent(Tap.self, forKey: .release) ?? release
+        repeatIntensity = try container.decodeIfPresent(Double.self, forKey: .repeatIntensity) ?? repeatIntensity
     }
-
-    private static func fine(
-        letter: KeyHapticTuning.Tap,
-        big: KeyHapticTuning.Tap,
-        release: KeyHapticTuning.Tap = KeyHapticTuning.Tap(intensity: 0, sharpness: 0.9, tailMs: 0),
-        repeatIntensity: Double
-    ) -> KeyHapticTuning {
-        KeyHapticTuning(
-            engine: .fine,
-            style: .light,
-            letter: letter,
-            big: big,
-            release: release,
-            repeatIntensity: repeatIntensity
-        )
-    }
-
-    /// 推薦的三種手感（2026-12-10 多米：先給三個覺得可能好的，再從裡面改或新增）。
-    /// 都用細調，從輕到重排：
-    /// - 輕脆：像 iPhone 原生鍵盤，短、偏脆、不搶戲。打字快的人最不容易膩
-    /// - 清脆：銳利度拉滿的「喀」，每一下最分明，快打也一下一下分得開
-    /// - 扎實：字鍵帶一點點餘震、大鍵更悶更厚，放開再輕一下，最接近實體機械鍵盤
-    static let all = [
-        KeyHapticPreset(
-            name: "輕脆",
-            detail: "像 iPhone 原生鍵盤：短、偏脆、不搶戲",
-            tuning: fine(
-                letter: .init(intensity: 0.55, sharpness: 0.7, tailMs: 0),
-                big: .init(intensity: 0.7, sharpness: 0.45, tailMs: 0),
-                repeatIntensity: 0.4
-            )
-        ),
-        KeyHapticPreset(
-            name: "清脆",
-            detail: "很乾的「喀」，快打也一下一下分得開",
-            tuning: fine(
-                letter: .init(intensity: 0.6, sharpness: 1, tailMs: 0),
-                big: .init(intensity: 0.7, sharpness: 0.75, tailMs: 0),
-                repeatIntensity: 0.35
-            )
-        ),
-        KeyHapticPreset(
-            name: "扎實",
-            detail: "按下厚一點、放開再輕一下，像實體機械鍵盤",
-            tuning: fine(
-                letter: .init(intensity: 0.7, sharpness: 0.45, tailMs: 5),
-                big: .init(intensity: 0.85, sharpness: 0.25, tailMs: 20),
-                release: .init(intensity: 0.3, sharpness: 0.85, tailMs: 0),
-                repeatIntensity: 0.45
-            )
-        ),
-    ]
 }

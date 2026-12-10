@@ -19,7 +19,7 @@ struct KeyHapticSavedFeel: Codable, Identifiable, Equatable {
     }
 }
 
-/// 震動操控台的「手感」區：推薦的三種＋自己存的＋「＋ 存成新的」。
+/// 震動操控台的「手感」區：一組一組的起點（推薦、機械軸、配按鍵聲，各有小標）＋自己存的＋「＋ 存成新的」。
 /// 點一張就換成那組參數；往下拉滑桿改過之後，可以存成新的，
 /// 或者（從自己存的那張改的）直接更新那一張。長按自己存的：蓋過、重新命名、刪除
 struct KeyHapticFeelPicker: View {
@@ -43,11 +43,19 @@ struct KeyHapticFeelPicker: View {
         case rename(UUID)
     }
 
+    private static let columns = [GridItem(.flexible(), spacing: Gap.s2), GridItem(.flexible())]
+
     var body: some View {
         DomySection("手感", footer: status) {
             VStack(alignment: .leading, spacing: Gap.s3) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: Gap.s2), GridItem(.flexible())], spacing: Gap.s2) {
-                    presetCards
+                ForEach(KeyHapticPresetGroup.groups) { group in
+                    GroupHeader(title: group.title)
+                    LazyVGrid(columns: Self.columns, spacing: Gap.s2) {
+                        presetCards(group)
+                    }
+                }
+                GroupHeader(title: "自己存的")
+                LazyVGrid(columns: Self.columns, spacing: Gap.s2) {
                     savedCards
                     AddFeelCard {
                         startNaming(.new, name: nextName)
@@ -72,9 +80,11 @@ struct KeyHapticFeelPicker: View {
         }
     }
 
-    private var presetCards: some View {
-        ForEach(KeyHapticPreset.all) { preset in
-            FeelCard(name: preset.name, detail: preset.detail, badge: "推薦", selected: preset.tuning == tuning) {
+    /// 一組的卡。「推薦」小標只有推薦那一組有
+    private func presetCards(_ group: KeyHapticPresetGroup) -> some View {
+        let badge: String? = group.title == KeyHapticPresetGroup.recommendedTitle ? "推薦" : nil
+        return ForEach(group.presets) { preset in
+            FeelCard(name: preset.name, detail: preset.detail, badge: badge, selected: preset.tuning == tuning) {
                 choose(.preset(preset.name), preset.tuning)
             }
         }
@@ -211,10 +221,23 @@ private extension KeyHapticTuning {
         switch engine {
         case .fine:
             String(format: "細調｜力道 %.2f、銳利 %.2f", letter.intensity, letter.sharpness)
-                + (release.intensity > 0 ? "，放開也震" : "")
+                + (pre.kind == .none ? "" : "，觸底前\(pre.kind.title)")
+                + (release.intensity > 0 || releasePre.isActive ? "，放開也震" : "")
         case .system:
             String(format: "系統輕點・%@｜力道 %.2f", style.title, letter.intensity)
         }
+    }
+}
+
+/// 卡片上面那一組的小標（推薦、機械軸、配按鍵聲、自己存的）
+private struct GroupHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(Typo.footnote.font.weight(.semibold))
+            .foregroundStyle(Ink.textSecondary)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
