@@ -50,7 +50,7 @@ struct KeyHapticFeelPicker: View {
                     presetCards
                     savedCards
                     AddFeelCard {
-                        startNaming(.new, name: "我的手感 \(saved.count + 1)")
+                        startNaming(.new, name: nextName)
                     }
                 }
                 if let feel = modifiedSaved {
@@ -114,9 +114,19 @@ struct KeyHapticFeelPicker: View {
             return "長按自己存的手感：蓋過、重新命名、刪除。"
         }
         if let name = originName {
+            if modifiedSaved != nil {
+                return "從「\(name)」改過，還沒存。按下面的「更新」存回那一張，或「＋ 存成新的」另存一張。"
+            }
             return "從「\(name)」改過，還沒存。按「＋ 存成新的」留下來。"
         }
         return "這組還沒存。按「＋ 存成新的」留下來。"
+    }
+
+    /// 預設名字：「我的手感 N」，N 從 1 找起、跳過已經有的（刪過一張再存不會撞名）
+    private var nextName: String {
+        let names = Set(saved.map(\.name))
+        let number = (1 ... saved.count + 1).first { !names.contains("我的手感 \($0)") } ?? saved.count + 1
+        return "我的手感 \(number)"
     }
 
     private var originName: String? {

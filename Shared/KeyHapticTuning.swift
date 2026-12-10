@@ -57,6 +57,22 @@ struct KeyHapticTuning: Codable, Equatable {
         var sharpness: Double
         /// 尾巴（毫秒）：點一下之後接一小段慢慢變弱的餘震，像鍵帽撞到底的厚度。0 就只有那一點（只有細調用得到）
         var tailMs: Double
+
+        /// 滑桿一格 0.05 是累加出來的，拉回原位可能差一點點（0.55 變 0.5500000001）：
+        /// 差不到半格就算一樣，推薦卡才會亮框、「改過」才會消失
+        static func == (a: Tap, b: Tap) -> Bool {
+            KeyHapticTuning.near(a.intensity, b.intensity) && KeyHapticTuning.near(a.sharpness, b.sharpness)
+                && abs(a.tailMs - b.tailMs) < KeyHapticTuning.tailStep / 2
+        }
+    }
+
+    static func == (a: KeyHapticTuning, b: KeyHapticTuning) -> Bool {
+        a.engine == b.engine && a.style == b.style && a.letter == b.letter && a.big == b.big
+            && a.release == b.release && near(a.repeatIntensity, b.repeatIntensity)
+    }
+
+    private static func near(_ a: Double, _ b: Double) -> Bool {
+        abs(a - b) < step / 2
     }
 
     var engine = Engine.system
