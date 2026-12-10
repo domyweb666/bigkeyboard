@@ -14,6 +14,11 @@ struct KeyHapticConsoleView: View {
     @State private var tuning = KeyHapticTuning.saved
     @State private var typed = ""
     @State private var copied = false
+    /// 上一次試震的時間（同一刻只震第一下）
+    @State private var lastSample = Date.distantPast
+
+    /// 換起點、回到原本的會一次改好幾條：每條滑桿、震法的 onChange 都會叫 sample，這段時間內的只震第一下
+    private static let sampleGap: TimeInterval = 0.03
 
     private var player: KeyHapticPlayer {
         .app
@@ -57,6 +62,9 @@ struct KeyHapticConsoleView: View {
 
     /// 照現在的參數震一下（拉滑桿、換起點時）。直接讀 tuning：拿到的是剛改好的值
     private func sample(_ kind: KeyHapticPlayer.Kind) {
+        let now = Date()
+        guard now.timeIntervalSince(lastSample) > Self.sampleGap else { return }
+        lastSample = now
         player.apply(tuning)
         player.warmUp()
         player.play(kind)

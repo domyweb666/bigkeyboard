@@ -96,6 +96,12 @@ private struct TryKey: View {
             .accessibilityAction {
                 player.play(.press(big: big))
             }
+            // 手勢被系統取消（來電、拉控制中心）不會叫 onEnded：離開這頁一定停掉連刪，不然背景一直震
+            .onDisappear {
+                repeating?.cancel()
+                repeating = nil
+                pressed = false
+            }
     }
 
     private func press() {

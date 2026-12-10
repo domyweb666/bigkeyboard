@@ -218,14 +218,16 @@ final class KeyHapticPlayer {
             engine.isAutoShutdownEnabled = false
             engine.stoppedHandler = { [weak self, weak engine] reason in
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.engine === engine else { return }
+                    // engine 也要還在：收起鍵盤 stop() 之後兩邊都是 nil，=== 會當成同一個
+                    guard let self, let engine, self.engine === engine else { return }
                     running = false
                     count { $0.stopped.append(reason.rawValue) }
                 }
             }
             engine.resetHandler = { [weak self, weak engine] in
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.engine === engine else { return }
+                    // 收起鍵盤之後才排到的重置不理：不然會在背景再開一個引擎空轉
+                    guard let self, let engine, self.engine === engine else { return }
                     // 重置後舊的播放器都不能用了，引擎要重開
                     running = false
                     players = [:]
