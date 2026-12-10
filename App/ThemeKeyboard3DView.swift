@@ -20,14 +20,10 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         }
     }
 
-    /// 按鍵震動的力道，跟鍵盤一樣（鍵盤的 SamsungTheme.keyHapticIntensity；那個檔在鍵盤擴充裡，App 讀不到）
-    private static let hapticIntensity: CGFloat = 0.7
-
     private let rig = ThemeKeyboard3DRig()
     private let sceneView = SCNView()
     private let turnPan = UIPanGestureRecognizer()
     private let keyTouch = ThemeKeyboard3DTouch()
-    private let haptic = UIImpactFeedbackGenerator(style: .light)
     /// 哪根手指按著哪顆鍵
     private var held: [UITouch: Int] = [:]
     private var turned = false
@@ -211,9 +207,10 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         let slot = ThemeKeyboard3DParts.slots[index]
         KeySoundPreview.keyDown(bigKey: slot.isBigKey, isDelete: slot.isDelete)
         if KeyHapticSetting.isOn {
-            haptic.impactOccurred(intensity: Self.hapticIntensity)
-            // 先叫醒震動馬達，下一下才不會慢半拍
-            haptic.prepare()
+            // 跟鍵盤一樣照震動操控台調的震
+            KeyHapticPlayer.app.play(.press(big: slot.isBigKey))
+            // 先叫醒，下一下才不會慢半拍
+            KeyHapticPlayer.app.warmUp()
         }
     }
 
@@ -226,6 +223,9 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         wake()
         if lifted {
             KeySoundPreview.keyUp(bigKey: ThemeKeyboard3DParts.slots[index].isBigKey)
+            if KeyHapticSetting.isOn {
+                KeyHapticPlayer.app.play(.release)
+            }
         }
     }
 

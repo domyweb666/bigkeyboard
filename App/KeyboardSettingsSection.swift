@@ -98,6 +98,20 @@ struct KeyboardSettingsSection: View {
             DomySection {
                 VeggieToggleRow(icon: "iphone.radiowaves.left.and.right", title: "按鍵震動", isOn: $keyHaptics)
                     .opacity(dim)
+                    // 鍵盤開著也馬上照新的開關
+                    .onChange(of: keyHaptics) {
+                        KeyHapticTuning.postChanged()
+                    }
+                if keyHaptics {
+                    DomyDivider()
+                    NavigationLink {
+                        KeyHapticConsoleView()
+                    } label: {
+                        VeggieRow(icon: "slider.horizontal.3", title: "震動操控台", accessory: .push)
+                    }
+                    .buttonStyle(.plain)
+                    .opacity(dim)
+                }
                 DomyDivider()
                 VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
                     .opacity(dim)

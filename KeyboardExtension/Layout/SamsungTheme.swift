@@ -75,8 +75,6 @@ enum SamsungTheme {
     static let fastDeleteEveryRepeats = 3
     /// 加速後中文一次最多刪幾個字
     static let fastDeleteMaxCharacters = 4
-    /// 按鍵震動的力道（0～1，輕一點才像原生）
-    static let keyHapticIntensity: CGFloat = 0.7
     /// 按下時鍵帽縮成幾倍、底邊再往下幾點（2026-12-09 照螢幕錄影逐格量的對照值：縮約 6%、底邊幾乎不動；
     /// 量測圖在 .uiux/手感對照-2026-12-09）。手感參數，真機調
     static let keySinkScale: CGFloat = 0.94

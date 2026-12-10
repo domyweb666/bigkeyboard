@@ -157,12 +157,12 @@ final class KeyboardViewController: UIInputViewController {
         keyboardView.onLongKey = { [weak self] spec in self?.handleLongPress(spec) }
         keyboardView.onAnyPress = { [weak self] spec in
             self?.playKeySound(for: spec)
-            self?.tapHaptic()
+            self?.tapHaptic(for: spec)
             self?.warmUpCursorHaptic(for: spec)
         }
-        keyboardView.onAnyRelease = { [weak self] spec in self?.playKeyReleaseSound(for: spec) }
+        keyboardView.onAnyRelease = { [weak self] spec in self?.keyReleased(spec) }
         keyboardView.peekRows = { [weak self] spec in self.flatMap { $0.peekRows(for: spec) } }
-        keyboardView.onRepeatTick = { [weak self] in self?.tapHaptic() }
+        keyboardView.onRepeatTick = { [weak self] in self?.repeatHaptic() }
         keyboardView.onFastDelete = { [weak self] in self?.fastDelete() }
         keyboardView.onCursorDragBegin = { [weak self] in self?.beginCursorDrag() }
         keyboardView.onCursorDragMove = { [weak self] p in self?.moveCursorDrag(to: p) }
@@ -193,7 +193,7 @@ final class KeyboardViewController: UIInputViewController {
         expanded = false
         clipboardOpen = false
         spaceSelectsFirstCandidate = hasFullAccess && SpaceKeySetting.selectsFirstCandidate
-        keyHaptics = hasFullAccess && KeyHapticSetting.isOn
+        beginHaptics()
         keySound = hasFullAccess ? KeySoundStyle.saved : .system
         Self.keySoundOwner = self
         MemoryFuse.appearing(self)
@@ -249,6 +249,7 @@ final class KeyboardViewController: UIInputViewController {
         // 按鍵聲的播放器不在背景空轉；下次叫出來 viewWillAppear 的 load 會再開
         if Self.keySoundOwner === self {
             Self.keySoundPlayer.stop()
+            endHaptics()
         }
         super.viewWillDisappear(animated)
     }

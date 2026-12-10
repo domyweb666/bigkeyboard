@@ -24,6 +24,7 @@ struct VeggieFooter: View {
             .contentShape(Rectangle())
             .onLongPressGesture {
                 UIPasteboard.general.string = Feedback.diagnostics + OpenTiming.report + KeySoundStats.report
+                    + KeyHapticStats.report
                 show(VeggieText.diagnosticsCopied)
                 // 豆鍵的成就「版本控」（秘密）
                 Achievements.recordVersionPress()

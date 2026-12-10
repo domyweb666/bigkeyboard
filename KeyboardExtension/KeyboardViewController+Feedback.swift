@@ -3,14 +3,61 @@ import UIKit
 
 /// 按鍵的回饋：震動、聲音。兩個開關都在豆鍵 App 的設定頁（存在 App Group，要開完全取用才讀得到）。
 extension KeyboardViewController {
-    /// 按鍵震動：每按一顆鍵輕點一下（刪除鍵按住連刪時每刪一下也點）。
+    /// 按鍵震動：每按一顆鍵震一下，字鍵和大鍵（空白、刪除、換行、切換）各照操控台調的震。
     /// 第三方鍵盤讀不到系統「鍵盤回饋 → 觸覺」的開關，所以自己放開關（預設關，跟系統一樣）；
     /// 鍵盤擴充要開完全取用才震得了
-    func tapHaptic() {
+    func tapHaptic(for spec: KeySpec) {
         guard keyHaptics else { return }
-        keyHaptic.impactOccurred(intensity: SamsungTheme.keyHapticIntensity)
-        // 先叫醒震動馬達，下一下才不會慢半拍
-        keyHaptic.prepare()
+        Self.keyHapticPlayer.play(.press(big: !KeyboardView.isCharacterKey(spec)))
+    }
+
+    /// 手指離開鍵：機械鍵盤聲音包播彈回聲；操控台「放開」的力道不是 0 就再震一下
+    func keyReleased(_ spec: KeySpec) {
+        playKeyReleaseSound(for: spec)
+        if keyHaptics {
+            Self.keyHapticPlayer.play(.release)
+        }
+    }
+
+    /// 按住刪除鍵連刪的每一下
+    func repeatHaptic() {
+        guard keyHaptics else { return }
+        Self.keyHapticPlayer.play(.repeatTick)
+    }
+
+    /// 按鍵震動：整個行程共用一個（跟按鍵聲一樣），App 改了震動設定會通知它
+    static let keyHapticPlayer: KeyHapticPlayer = {
+        let player = KeyHapticPlayer(tuning: .standard, recordsStats: true)
+        player.listenForChanges()
+        return player
+    }()
+
+    /// 叫出鍵盤：讀設定、叫醒引擎、這一次的紀錄重記。
+    /// App 的震動操控台改了參數、開關：鍵盤開著也馬上換（拿最新的設定，不是叫出來那時的）
+    func beginHaptics() {
+        reloadHaptics(warm: true)
+        Self.keyHapticPlayer.beginStats()
+        Self.keyHapticPlayer.onExternalChange = { [weak self] in
+            guard let self else { return }
+            SpaceKeySetting.defaults?.synchronize()
+            reloadHaptics(warm: viewIfLoaded?.window != nil)
+        }
+    }
+
+    /// 收起鍵盤：這一次震了幾下存進紀錄，引擎關掉不空轉
+    func endHaptics() {
+        Self.keyHapticPlayer.stats.save()
+        Self.keyHapticPlayer.stop()
+    }
+
+    /// 讀「按鍵震動」開關和操控台的參數（叫出鍵盤時、App 那邊改了設定時）。
+    /// 開著而且鍵盤在畫面上（warm）才叫醒引擎：收起來的時候不空轉
+    func reloadHaptics(warm: Bool) {
+        keyHaptics = hasFullAccess && KeyHapticSetting.isOn
+        Self.keyHapticPlayer.apply(hasFullAccess ? KeyHapticTuning.saved : .standard)
+        if keyHaptics, warm {
+            Self.keyHapticPlayer.warmUp()
+        }
     }
 
     /// 空白鍵一按下就叫醒震動馬達：按住 0.4 秒進觸控板要震，按鍵震動關著時馬達是冷的，到時候才叫會慢半拍
@@ -32,7 +79,9 @@ extension KeyboardViewController {
     /// 機械鍵盤只播按下那聲，不接彈回聲（選字是一下，兩聲擠在一起像連按兩次）
     func candidateFeedback() {
         playPressSound(systemSound: Self.characterSound, bigKey: false)
-        tapHaptic()
+        if keyHaptics {
+            Self.keyHapticPlayer.play(.press(big: false))
+        }
     }
 
     private func playPressSound(systemSound: SystemSoundID, bigKey: Bool) {
