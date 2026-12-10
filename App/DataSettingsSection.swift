@@ -172,6 +172,7 @@ struct DataSettingsSection: View {
         // 震動操控台調的也回到原本的
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticTuning.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticStats.storageKey)
+        SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticSavedFeel.storageKey)
         KeyHapticPlayer.app.apply(.standard)
         KeyHapticTuning.postChanged()
         SpaceKeySetting.defaults?.removeObject(forKey: KeyDepthSetting.storageKey)

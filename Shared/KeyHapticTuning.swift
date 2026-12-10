@@ -150,52 +150,39 @@ struct KeyHapticPreset: Identifiable {
         )
     }
 
+
+    /// 推薦的三種手感（2026-12-10 多米：先給三個覺得可能好的，再從裡面改或新增）。
+    /// 都用細調，從輕到重排：
+    /// - 輕脆：像 iPhone 原生鍵盤，短、偏脆、不搶戲。打字快的人最不容易膩
+    /// - 清脆：銳利度拉滿的「喀」，每一下最分明，快打也一下一下分得開
+    /// - 扎實：字鍵帶一點點餘震、大鍵更悶更厚，放開再輕一下，最接近實體機械鍵盤
     static let all = [
-        KeyHapticPreset(name: "原本的", detail: "改版前一直用的：系統輕點・輕", tuning: .standard),
         KeyHapticPreset(
-            name: "貼近原生",
-            detail: "短、偏脆、不搶戲；大鍵稍微悶一點",
+            name: "輕脆",
+            detail: "像 iPhone 原生鍵盤：短、偏脆、不搶戲",
             tuning: fine(
-                letter: .init(intensity: 0.55, sharpness: 0.65, tailMs: 0),
-                big: .init(intensity: 0.65, sharpness: 0.45, tailMs: 0),
+                letter: .init(intensity: 0.55, sharpness: 0.7, tailMs: 0),
+                big: .init(intensity: 0.7, sharpness: 0.45, tailMs: 0),
                 repeatIntensity: 0.4
             )
         ),
         KeyHapticPreset(
             name: "清脆",
-            detail: "很乾很短的「喀」，快打也不糊",
+            detail: "很乾的「喀」，快打也一下一下分得開",
             tuning: fine(
-                letter: .init(intensity: 0.5, sharpness: 0.95, tailMs: 0),
-                big: .init(intensity: 0.6, sharpness: 0.8, tailMs: 0),
+                letter: .init(intensity: 0.6, sharpness: 1, tailMs: 0),
+                big: .init(intensity: 0.7, sharpness: 0.75, tailMs: 0),
                 repeatIntensity: 0.35
             )
         ),
         KeyHapticPreset(
-            name: "厚實",
-            detail: "悶悶的「咚」，帶一點餘震",
+            name: "扎實",
+            detail: "按下厚一點、放開再輕一下，像實體機械鍵盤",
             tuning: fine(
-                letter: .init(intensity: 0.75, sharpness: 0.25, tailMs: 10),
-                big: .init(intensity: 0.9, sharpness: 0.15, tailMs: 25),
-                repeatIntensity: 0.5
-            )
-        ),
-        KeyHapticPreset(
-            name: "機械鍵盤",
-            detail: "按下一下、放開再輕一下",
-            tuning: fine(
-                letter: .init(intensity: 0.65, sharpness: 0.6, tailMs: 0),
-                big: .init(intensity: 0.75, sharpness: 0.4, tailMs: 10),
-                release: .init(intensity: 0.3, sharpness: 0.9, tailMs: 0),
+                letter: .init(intensity: 0.7, sharpness: 0.45, tailMs: 5),
+                big: .init(intensity: 0.85, sharpness: 0.25, tailMs: 20),
+                release: .init(intensity: 0.3, sharpness: 0.85, tailMs: 0),
                 repeatIntensity: 0.45
-            )
-        ),
-        KeyHapticPreset(
-            name: "極輕",
-            detail: "幾乎只是提醒手指有按到",
-            tuning: fine(
-                letter: .init(intensity: 0.3, sharpness: 0.75, tailMs: 0),
-                big: .init(intensity: 0.4, sharpness: 0.6, tailMs: 0),
-                repeatIntensity: 0.2
             )
         ),
     ]

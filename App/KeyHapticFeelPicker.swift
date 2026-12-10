@@ -1,0 +1,262 @@
+import SwiftUI
+
+/// 自己存的一種手感（震動操控台「＋ 存成新的」）。只有 App 用；存在 App Group，「清除所有資料」一起清
+struct KeyHapticSavedFeel: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name: String
+    var tuning: KeyHapticTuning
+
+    static let storageKey = "keyHapticSavedFeels"
+
+    static func load() -> [KeyHapticSavedFeel] {
+        guard let data = SpaceKeySetting.defaults?.data(forKey: storageKey) else { return [] }
+        return (try? JSONDecoder().decode([KeyHapticSavedFeel].self, from: data)) ?? []
+    }
+
+    static func store(_ feels: [KeyHapticSavedFeel]) {
+        guard let data = try? JSONEncoder().encode(feels) else { return }
+        SpaceKeySetting.defaults?.set(data, forKey: storageKey)
+    }
+}
+
+/// 震動操控台的「手感」區：推薦的三種＋自己存的＋「＋ 存成新的」。
+/// 點一張就換成那組參數；往下拉滑桿改過之後，可以存成新的，
+/// 或者（從自己存的那張改的）直接更新那一張。長按自己存的：蓋過、重新命名、刪除
+struct KeyHapticFeelPicker: View {
+    @Binding var tuning: KeyHapticTuning
+    /// 換了一張卡：震一下給手指摸
+    let picked: () -> Void
+
+    @State private var saved = KeyHapticSavedFeel.load()
+    /// 最後點的那一張（顯示「從哪一張改過」用）
+    @State private var origin: Origin?
+    @State private var naming: Naming?
+    @State private var draftName = ""
+
+    private enum Origin: Equatable {
+        case preset(String)
+        case saved(UUID)
+    }
+
+    private enum Naming: Equatable {
+        case new
+        case rename(UUID)
+    }
+
+    var body: some View {
+        DomySection("手感", footer: status) {
+            VStack(alignment: .leading, spacing: Gap.s3) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: Gap.s2), GridItem(.flexible())], spacing: Gap.s2) {
+                    presetCards
+                    savedCards
+                    AddFeelCard {
+                        startNaming(.new, name: "我的手感 \(saved.count + 1)")
+                    }
+                }
+                if let feel = modifiedSaved {
+                    Button("更新「\(feel.name)」") {
+                        update(feel.id)
+                    }
+                    .buttonStyle(DomyButtonStyle(kind: .secondary, compact: true))
+                }
+            }
+            .padding(.vertical, Gap.s3)
+        }
+        .alert(naming == .new ? "幫這個手感取個名字" : "重新命名", isPresented: namingShown) {
+            TextField("名字", text: $draftName)
+            Button("存") {
+                commitName()
+            }
+            Button("取消", role: .cancel) {}
+        }
+    }
+
+    private var presetCards: some View {
+        ForEach(KeyHapticPreset.all) { preset in
+            FeelCard(name: preset.name, detail: preset.detail, badge: "推薦", selected: preset.tuning == tuning) {
+                choose(.preset(preset.name), preset.tuning)
+            }
+        }
+    }
+
+    private var savedCards: some View {
+        ForEach(saved) { feel in
+            FeelCard(name: feel.name, detail: feel.tuning.shortLine, badge: nil, selected: feel.tuning == tuning) {
+                choose(.saved(feel.id), feel.tuning)
+            }
+            .contextMenu {
+                Button("用現在的參數蓋過", systemImage: "square.and.arrow.down") {
+                    update(feel.id)
+                }
+                Button("重新命名", systemImage: "pencil") {
+                    startNaming(.rename(feel.id), name: feel.name)
+                }
+                Button("刪除", systemImage: "trash", role: .destructive) {
+                    delete(feel.id)
+                }
+            }
+        }
+    }
+
+    // MARK: - 狀態
+
+    /// 現在的參數不是任何一張卡：從哪一張改的
+    private var status: String {
+        if tuning == .standard {
+            return "現在是改版前的震法（系統輕點・輕）。點一張卡，再按上面的試打區摸摸看。"
+        }
+        let matches = KeyHapticPreset.all.contains { $0.tuning == tuning } || saved.contains { $0.tuning == tuning }
+        if matches, saved.isEmpty {
+            return "往下拉滑桿可以從這一張改。改好按「＋ 存成新的」留下來。"
+        }
+        if matches {
+            return "長按自己存的手感：蓋過、重新命名、刪除。"
+        }
+        if let name = originName {
+            return "從「\(name)」改過，還沒存。按「＋ 存成新的」留下來。"
+        }
+        return "這組還沒存。按「＋ 存成新的」留下來。"
+    }
+
+    private var originName: String? {
+        switch origin {
+        case let .preset(name): name
+        case let .saved(id): saved.first { $0.id == id }?.name
+        case nil: nil
+        }
+    }
+
+    /// 從自己存的那一張改過、還沒存回去：給「更新」按鈕用
+    private var modifiedSaved: KeyHapticSavedFeel? {
+        guard case let .saved(id) = origin, let feel = saved.first(where: { $0.id == id }),
+              feel.tuning != tuning
+        else { return nil }
+        return feel
+    }
+
+    private var namingShown: Binding<Bool> {
+        Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })
+    }
+
+    // MARK: - 動作
+
+    private func choose(_ card: Origin, _ new: KeyHapticTuning) {
+        origin = card
+        tuning = new
+        picked()
+    }
+
+    private func startNaming(_ kind: Naming, name: String) {
+        draftName = name
+        naming = kind
+    }
+
+    private func commitName() {
+        let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
+        defer { naming = nil }
+        guard !name.isEmpty else { return }
+        switch naming {
+        case .new:
+            let feel = KeyHapticSavedFeel(name: name, tuning: tuning)
+            saved.append(feel)
+            origin = .saved(feel.id)
+        case let .rename(id):
+            guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
+            saved[index].name = name
+        case nil:
+            return
+        }
+        KeyHapticSavedFeel.store(saved)
+    }
+
+    private func update(_ id: UUID) {
+        guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
+        saved[index].tuning = tuning
+        origin = .saved(id)
+        KeyHapticSavedFeel.store(saved)
+    }
+
+    private func delete(_ id: UUID) {
+        saved.removeAll { $0.id == id }
+        if origin == .saved(id) {
+            origin = nil
+        }
+        KeyHapticSavedFeel.store(saved)
+    }
+}
+
+private extension KeyHapticTuning {
+    /// 自己存的卡上那一行小字：一眼看出大概是哪一種
+    var shortLine: String {
+        switch engine {
+        case .fine:
+            String(format: "細調｜力道 %.2f、銳利 %.2f", letter.intensity, letter.sharpness)
+                + (release.intensity > 0 ? "，放開也震" : "")
+        case .system:
+            String(format: "系統輕點・%@｜力道 %.2f", style.title, letter.intensity)
+        }
+    }
+}
+
+/// 一張手感卡：名字（推薦的多一個小標）＋一句話。選中的產品色框
+private struct FeelCard: View {
+    let name: String
+    let detail: String
+    let badge: String?
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: Gap.s1) {
+                HStack(spacing: Gap.s1) {
+                    Text(name)
+                        .font(Typo.callout.font.weight(.semibold))
+                        .foregroundStyle(Ink.textPrimary)
+                        .lineLimit(1)
+                    if let badge {
+                        DomyPill(text: badge, tone: .soft)
+                    }
+                }
+                Text(detail)
+                    .font(Typo.footnote.font)
+                    .foregroundStyle(Ink.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Gap.s3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Brand.theme.canvas, in: RoundedRectangle(cornerRadius: Corner.lg))
+            .overlay {
+                RoundedRectangle(cornerRadius: Corner.lg)
+                    .strokeBorder(
+                        selected ? Brand.theme.accent : Ink.separator,
+                        lineWidth: selected ? 2 : Metric.hairline
+                    )
+            }
+            .contentShape(RoundedRectangle(cornerRadius: Corner.lg))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// 「＋ 存成新的」：把現在的參數存成一張自己的卡
+private struct AddFeelCard: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("存成新的", systemImage: "plus")
+                .font(Typo.callout.font.weight(.semibold))
+                .foregroundStyle(Brand.theme.accent)
+                .padding(Gap.s3)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    RoundedRectangle(cornerRadius: Corner.lg)
+                        .strokeBorder(Brand.theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                }
+                .contentShape(RoundedRectangle(cornerRadius: Corner.lg))
+        }
+        .buttonStyle(.plain)
+    }
+}

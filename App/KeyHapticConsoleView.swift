@@ -32,7 +32,9 @@ struct KeyHapticConsoleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Gap.s6) {
                     realKeyboardSection
-                    presetSection
+                    KeyHapticFeelPicker(tuning: $tuning) {
+                        sample(.press(big: false))
+                    }
                     engineSection
                     tapSection("字鍵（注音、英文、標點）", tap: $tuning.letter, kind: .press(big: false))
                     tapSection("大鍵（空白、刪除、換行、切換）", tap: $tuning.big, kind: .press(big: true))
@@ -84,20 +86,6 @@ struct KeyHapticConsoleView: View {
                 .font(Typo.body.font)
                 .lineLimit(2 ... 4)
                 .padding(.vertical, Gap.s3)
-        }
-    }
-
-    private var presetSection: some View {
-        DomySection("先挑一個接近的") {
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Gap.s2), GridItem(.flexible())], spacing: Gap.s2) {
-                ForEach(KeyHapticPreset.all) { preset in
-                    PresetCard(preset: preset, selected: preset.tuning == tuning) {
-                        tuning = preset.tuning
-                        sample(.press(big: false))
-                    }
-                }
-            }
-            .padding(.vertical, Gap.s3)
         }
     }
 
@@ -217,40 +205,6 @@ private struct TuningSlider: View {
         .onChange(of: value) {
             sample()
         }
-    }
-}
-
-/// 一個起點：名字＋一句感覺。選中的產品色框
-private struct PresetCard: View {
-    let preset: KeyHapticPreset
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: Gap.s1) {
-                Text(preset.name)
-                    .font(Typo.callout.font.weight(.semibold))
-                    .foregroundStyle(Ink.textPrimary)
-                Text(preset.detail)
-                    .font(Typo.footnote.font)
-                    .foregroundStyle(Ink.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(Gap.s3)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Brand.theme.canvas, in: RoundedRectangle(cornerRadius: Corner.lg))
-            .overlay {
-                RoundedRectangle(cornerRadius: Corner.lg)
-                    .strokeBorder(
-                        selected ? Brand.theme.accent : Ink.separator,
-                        lineWidth: selected ? 2 : Metric.hairline
-                    )
-            }
-            .contentShape(RoundedRectangle(cornerRadius: Corner.lg))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
