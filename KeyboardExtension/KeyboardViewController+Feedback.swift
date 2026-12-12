@@ -66,6 +66,13 @@ extension KeyboardViewController {
         }
     }
 
+    /// 按鍵聲選哪套、多大聲：叫出鍵盤時讀，App 觸覺實驗室改了也馬上讀（在 App 拉完滑桿，切回來打字就是新的）
+    func reloadKeySound() {
+        keySound = hasFullAccess ? KeySoundStyle.saved : .system
+        Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
+        Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
+    }
+
     /// 空白鍵一按下就叫醒震動馬達：按住 0.4 秒進觸控板要震，按鍵震動關著時馬達是冷的，到時候才叫會慢半拍
     func warmUpCursorHaptic(for spec: KeySpec) {
         guard case .space = spec.action else { return }

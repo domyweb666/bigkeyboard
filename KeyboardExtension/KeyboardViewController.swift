@@ -67,7 +67,7 @@ final class KeyboardViewController: UIInputViewController {
     /// 整個行程共用一個：系統每次叫出鍵盤都建新的控制器，跟著控制器走的話音檔每次都要重讀
     static let keySoundPlayer = KeySoundPlayer(recordsStats: true)
     /// 現在是哪個控制器在用：舊的比新的晚收起時，別把新的聲音停掉
-    private weak static var keySoundOwner: KeyboardViewController?
+    private(set) weak static var keySoundOwner: KeyboardViewController?
     let keyHaptic = UIImpactFeedbackGenerator(style: .light)
     /// 按住空白鍵拖游標中（沒在拖時是 nil）
     var cursorDrag: CursorDrag?
@@ -260,30 +260,6 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: { _ in self.applyHeight() })
-    }
-
-    /// 按鍵聲選哪套、多大聲：叫出鍵盤時讀，App 觸覺實驗室改了也馬上讀（在 App 拉完滑桿，切回來打字就是新的）
-    func reloadKeySound() {
-        keySound = hasFullAccess ? KeySoundStyle.saved : .system
-        Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
-        Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
-    }
-
-    /// App 裡換了主題、調了鍵帽的樣子（立體、側邊高度、描邊）：重建鍵面，其他已經畫好的東西重新上色
-    func applyTheme() {
-        let saved = KeyboardTheme.saved
-        let raised = KeyDepthSetting.isOn
-        let edge = CGFloat(KeyDepthSetting.edgeHeight)
-        let outline = KeyDepthSetting.isOutlined ? CGFloat(KeyDepthSetting.outlineWidth) : 0
-        let sameLook = raised == SamsungTheme.raisedKeys && edge == SamsungTheme.keyEdgeHeight
-            && outline == SamsungTheme.keyOutlineWidth
-        guard saved != SamsungTheme.theme || !sameLook else { return }
-        SamsungTheme.theme = saved
-        SamsungTheme.raisedKeys = raised
-        SamsungTheme.keyEdgeHeight = edge
-        SamsungTheme.keyOutlineWidth = outline
-        showMode()
-        candidateBar.applyTheme()
     }
 
     private func applyHeight() {
