@@ -277,7 +277,7 @@ struct DictionaryView: View {
     }
 }
 
-/// 字典裡的一列：詞在左（手動加的掛「手動」），注音鍵帽同一行靠右；放不下時鍵帽換到下一行靠右
+/// 字典裡的一列：詞在左（手動加的掛「手動」），注音同一行靠右；放不下時注音換到下一行靠右
 private struct WordRow: View {
     let word: UserDictionary.Word
 

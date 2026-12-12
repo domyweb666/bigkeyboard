@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 點字典裡的一個詞跳出來的 sheet：詞、大號注音鍵帽、來源和最後用到的時間，可以複製或從字典刪除
+/// 點字典裡的一個詞跳出來的 sheet：詞、大號注音、來源和最後用到的時間，可以複製或從字典刪除
 struct WordDetailSheet: View {
     let word: UserDictionary.Word
     /// 按「從字典刪除」時呼叫，跟左滑刪除同一個刪法；刪完 sheet 自己收起
