@@ -4,7 +4,8 @@ import UIKit
 /// 主題頁大預覽的 3D 鍵盤（UIKit 這一層）：放 SceneKit 的畫面、接手勢、管什麼時候畫、什麼時候停。
 ///
 /// 手勢有兩個，都是 UIKit 的（SwiftUI 的點擊加拖曳疊在一起，拖要走四十幾點才成立，這個專案踩過）：
-/// - turnPan：橫著起手的拖才成立，用來轉鍵盤；直著起手的不接，頁面照常上下捲
+/// - turnPan：拖就轉鍵盤（橫的轉方向、直的改傾斜）。外面上下捲的頁面要等它不成立才捲，
+///   所以手指在鍵盤上拖不會捲頁；頁面放不下要捲時（字放大），從鍵盤外面拖
 /// - keyTouch：手指一碰到就讓鍵帽沉下去，不等頁面捲動那 150 毫秒（原因寫在 ThemeKeyboard3DTouch）
 ///
 /// 對讀螢幕軟體來說整把鍵盤是一個元素（「毛豆鍵盤預覽」），不會一顆一顆鍵唸
@@ -106,14 +107,17 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         updateRunning()
     }
 
-    /// 這顆視圖在上下捲的頁面裡：直著起手的拖讓給頁面捲，橫著起手才算轉鍵盤。
-    /// 轉成立之後頁面就不捲了，同一次拖的上下分量拿來改傾斜
-    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer === turnPan else {
-            return super.gestureRecognizerShouldBegin(gestureRecognizer)
-        }
-        let speed = turnPan.velocity(in: self)
-        return abs(speed.x) > abs(speed.y)
+    /// 外面捲動區（上下捲的頁面）的拖要等 turnPan 不成立才算：手指在鍵盤上拖，不管橫的直的都只轉鍵盤、頁面不跟著捲。
+    /// 只是點一下（沒拖）turnPan 放開時就不成立，不會擋到別的
+    func gestureRecognizer(
+        _ gestureRecognizer: UIGestureRecognizer,
+        shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+    ) -> Bool {
+        guard gestureRecognizer === turnPan,
+              let outer = otherGestureRecognizer.view as? UIScrollView,
+              otherGestureRecognizer === outer.panGestureRecognizer
+        else { return false }
+        return isDescendant(of: outer)
     }
 
     private func setUpGestures() {

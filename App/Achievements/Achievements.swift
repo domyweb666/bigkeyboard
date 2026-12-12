@@ -95,7 +95,7 @@ enum Achievements {
 
     // MARK: - App 自己記的動作
 
-    /// G01：主題頁點開看了這款
+    /// G01：主題頁點了這款的縮圖（大預覽換成它）
     static func recordTheme(_ theme: KeyboardTheme) {
         updateProgress { progress in
             if !progress.themes.contains(theme.rawValue) {
