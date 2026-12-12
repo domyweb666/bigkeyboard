@@ -3,7 +3,7 @@ import Foundation
 /// 機械軸：一種軸綁一組震動＋一套按鍵聲，設定頁「選擇機械軸」只選軸。
 /// 2026-12-13 多米：按鍵震動、觸覺實驗室、按鍵聲合成一個「選擇機械軸」，震動手感和聲音直接綁定，讓人選機械軸就好。
 /// 不另外存「選了哪一軸」：鍵盤照舊只讀按鍵震動開關、震動參數、按鍵聲三樣，
-/// 選一軸就把三樣寫成那一軸的；現在是哪一軸由這三樣倒推（在觸覺實驗室改過就對不上任何一軸，顯示「自訂」）
+/// 選一軸就把三樣寫成那一軸的；現在是哪一軸由這三樣倒推（對上我的軸就顯示它的名字，都對不上顯示「自訂」）
 enum MechSwitch: String, CaseIterable, Identifiable {
     case red
     case black
@@ -107,18 +107,29 @@ enum MechSwitch: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 現在選的是什麼：某一軸、關閉（震動、聲音都關），或在觸覺實驗室調過、對不上任何一軸（自訂）
+    /// 現在選的是什麼：某一軸、我的軸（觸覺實驗室配好存起來的）、關閉（震動、聲音都關），
+    /// 或在進階細調拉過、對不上任何一把（自訂）
     enum Choice: Equatable {
         case mech(MechSwitch)
+        case mine(KeyHapticSavedFeel)
         case off
         case custom
 
         var title: String {
             switch self {
             case let .mech(mech): mech.title
+            case let .mine(feel): feel.name
             case .off: "關閉"
             case .custom: "自訂"
             }
+        }
+
+        /// 選的是哪一把我的軸（不是我的軸為 nil）
+        var mineID: UUID? {
+            if case let .mine(feel) = self {
+                return feel.id
+            }
+            return nil
         }
     }
 
@@ -131,10 +142,50 @@ enum MechSwitch: String, CaseIterable, Identifiable {
         if !haptics, sound == .off {
             return .off
         }
-        guard haptics, let mech = allCases.first(where: { $0.tuning == tuning && $0.sound == sound }) else {
+        guard haptics else {
             return .custom
         }
-        return .mech(mech)
+        if let mech = allCases.first(where: { $0.tuning == tuning && $0.sound == sound }) {
+            return .mech(mech)
+        }
+        // 我的軸照排的順序找第一把對得上的。七種軸先比：存了一把跟紅軸一模一樣的，顯示紅軸
+        if let feel = KeyHapticSavedFeel.load().first(where: { $0.tuning == tuning && $0.keySound == sound }) {
+            return .mine(feel)
+        }
+        return .custom
+    }
+
+    /// 最接近哪一軸（觸覺實驗室配好了寫「最接近茶軸」、舊的手感沒存聲音時配聲音用）
+    static func nearest(to tuning: KeyHapticTuning, sound: KeySoundStyle?) -> MechSwitch {
+        ranked(by: tuning, sound: sound).first ?? standard
+    }
+
+    /// 七種軸照跟這組震動（給了聲音的話連聲音）多像排，最像的在前面
+    static func ranked(by tuning: KeyHapticTuning, sound: KeySoundStyle?) -> [MechSwitch] {
+        allCases.sorted { distance($0, tuning, sound) < distance($1, tuning, sound) }
+    }
+
+    /// 差多少：字鍵觸底的力道、銳利度、尾巴（60 毫秒算 1），放開的力道，
+    /// 觸底前那一下、回頂前那一下（回頂前算一半），聲音不一樣多 0.3
+    private static func distance(_ mech: MechSwitch, _ tuning: KeyHapticTuning, _ sound: KeySoundStyle?) -> Double {
+        let target = mech.tuning
+        let letter = abs(target.letter.intensity - tuning.letter.intensity)
+            + abs(target.letter.sharpness - tuning.letter.sharpness)
+            + abs(target.letter.tailMs - tuning.letter.tailMs) / KeyHapticTuning.tailRange.upperBound
+        let release = abs(target.release.intensity - tuning.release.intensity)
+        let pres = preDistance(target.pre, tuning.pre) + preDistance(target.releasePre, tuning.releasePre) / 2
+        let voice = sound.map { $0 == mech.sound ? 0 : 0.3 } ?? 0
+        return letter + release + pres + voice
+    }
+
+    /// 前面那一下差多少：一邊有、一邊沒有，或一邊凸點一邊喀，算差 1（比力道差一整條還多，段落感最先分得出來）；
+    /// 同一種就比力道和間隔（40 毫秒算 1）
+    private static func preDistance(_ a: KeyHapticTuning.Pre, _ b: KeyHapticTuning.Pre) -> Double {
+        let aKind = a.isActive ? a.kind : .none
+        let bKind = b.isActive ? b.kind : .none
+        guard aKind == bKind else { return 1 }
+        guard aKind != .none else { return 0 }
+        return abs(a.intensity - b.intensity) + abs(a.gapMs - b.gapMs) / KeyHapticTuning.gapRange.upperBound
     }
 
     /// 選這一軸：按鍵震動打開、震動參數和按鍵聲換成這一軸的，通知開著的鍵盤
@@ -156,8 +207,8 @@ enum MechSwitch: String, CaseIterable, Identifiable {
 
     /// 一種機械軸。bottom、top 是（力道, 銳利度）：觸底是字鍵那一下、回頂是放開那一下（不帶尾巴）。
     /// 大鍵比字鍵重 0.1、悶 0.1，帶 15 毫秒尾巴（大鍵底下衛星軸的嗡）；
-    /// 連刪是字鍵力道的六成（取到 0.05）
-    private static func mechanical(
+    /// 連刪是字鍵力道的六成（取到 0.05）。觸覺實驗室配軸的題目也用它組（KeyLabQuiz）
+    static func mechanical(
         pre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
         bottom: (intensity: Double, sharpness: Double),
         bottomTailMs: Double = 0,

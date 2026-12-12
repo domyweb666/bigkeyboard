@@ -14,7 +14,8 @@ enum KeySoundPreview {
     private static let tickGap = Duration.milliseconds(120)
     private static var lastTick: ContinuousClock.Instant?
 
-    private static let keyboardBundle: Bundle? = Bundle.main.builtInPlugInsURL
+    /// 觸覺實驗室 A、B 兩邊自己的播放器也從這裡借音檔（KeyLabSounds）
+    static let keyboardBundle: Bundle? = Bundle.main.builtInPlugInsURL
         .flatMap { Bundle(url: $0.appendingPathComponent("KeyboardExtension.appex")) }
 
     /// 選單要列的選項：聲音包只列音檔有包進來的

@@ -77,13 +77,15 @@ struct KeyboardSettingsSection: View {
     private var raised = false
     @AppStorage(KeyDepthSetting.outlineKey, store: SpaceKeySetting.defaults)
     private var outlined = false
-    // 下面三個只用來在選了軸、在觸覺實驗室改了之後重畫「選擇機械軸」那一列的值
+    // 下面四個只用來在選了軸、在觸覺實驗室改了、我的軸改名之後重畫「選擇機械軸」那一列的值
     @AppStorage(KeyHapticSetting.storageKey, store: SpaceKeySetting.defaults)
     private var hapticsOn = true
     @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
     private var keySound = KeySoundStyle.defaultStyle
     @AppStorage(KeyHapticTuning.storageKey, store: SpaceKeySetting.defaults)
     private var tuningData: Data?
+    @AppStorage(KeyHapticSavedFeel.storageKey, store: SpaceKeySetting.defaults)
+    private var savedFeelsData: Data?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Gap.s2) {
@@ -134,9 +136,10 @@ struct KeyboardSettingsSection: View {
 
     private static let keyCapFooter = "立體和描邊可以一起開。兩個都關是原本平的鍵帽。"
 
-    /// 現在選的是哪一軸（三個 AppStorage 任一個改了就重算）
+    /// 現在選的是哪一軸，選了我的軸寫它的名字（四個 AppStorage 任一個改了就重算）
     private var mechChoice: MechSwitch.Choice {
         _ = tuningData
+        _ = savedFeelsData
         return MechSwitch.choice(haptics: hapticsOn, tuning: .saved, sound: keySound)
     }
 

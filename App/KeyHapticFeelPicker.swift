@@ -1,27 +1,9 @@
 import SwiftUI
 
-/// 自己存的一種手感（震動操控台「＋ 存成新的」）。只有 App 用；存在 App Group，「清除所有資料」一起清
-struct KeyHapticSavedFeel: Codable, Identifiable, Equatable {
-    var id = UUID()
-    var name: String
-    var tuning: KeyHapticTuning
-
-    static let storageKey = "keyHapticSavedFeels"
-
-    static func load() -> [KeyHapticSavedFeel] {
-        guard let data = SpaceKeySetting.defaults?.data(forKey: storageKey) else { return [] }
-        return (try? JSONDecoder().decode([KeyHapticSavedFeel].self, from: data)) ?? []
-    }
-
-    static func store(_ feels: [KeyHapticSavedFeel]) {
-        guard let data = try? JSONEncoder().encode(feels) else { return }
-        SpaceKeySetting.defaults?.set(data, forKey: storageKey)
-    }
-}
-
-/// 震動操控台的「手感」區：一組一組的起點（推薦、機械軸、配按鍵聲，各有小標）＋自己存的＋「＋ 存成新的」。
-/// 點一張就換成那組參數；往下拉滑桿改過之後，可以存成新的，
-/// 或者（從自己存的那張改的）直接更新那一張。長按自己存的：蓋過、重新命名、刪除
+/// 進階細調的「手感」區：一組一組的起點（推薦、機械軸、配按鍵聲，各有小標）＋我的軸＋「＋ 存成我的軸」。
+/// 點一張就換成那組震動參數；往下拉滑桿改過之後，可以存成新的一把我的軸（連現在的按鍵聲一起存），
+/// 或者（從我的軸那張改的）直接更新那一張。長按我的軸：蓋過、重新命名、刪除。
+/// 我的軸（KeyHapticSavedFeel）原本叫「自己存的」，2026-12-13 起也排在選擇機械軸七種軸下面
 struct KeyHapticFeelPicker: View {
     @Binding var tuning: KeyHapticTuning
     /// 換了一張卡：震一下給手指摸
@@ -59,11 +41,13 @@ struct KeyHapticFeelPicker: View {
                         }
                     }
                 }
-                GroupHeader(title: "自己存的")
+                GroupHeader(title: "我的軸")
                 LazyVGrid(columns: Self.columns, spacing: Gap.s2) {
                     savedCards
-                    AddFeelCard {
-                        startNaming(.new, name: nextName)
+                    if saved.count < KeyHapticSavedFeel.limit {
+                        AddFeelCard {
+                            startNaming(.new, name: KeyHapticSavedFeel.nextName(in: saved))
+                        }
                     }
                 }
                 if let feel = modifiedSaved {
@@ -98,6 +82,8 @@ struct KeyHapticFeelPicker: View {
     private var savedCards: some View {
         ForEach(saved) { feel in
             FeelCard(name: feel.name, detail: feel.tuning.shortLine, badge: nil, selected: feel.tuning == tuning) {
+                // 這裡只換震動、不換按鍵聲：按鍵聲一換，「選按鍵聲時，震動跟著換」開著的話會把震動蓋掉。
+                // 連聲音一起換到選擇機械軸點我的軸
                 choose(.saved(feel.id), feel.tuning)
             }
             .contextMenu {
@@ -123,25 +109,21 @@ struct KeyHapticFeelPicker: View {
         }
         let matches = KeyHapticPreset.all.contains { $0.tuning == tuning } || saved.contains { $0.tuning == tuning }
         if matches, saved.isEmpty {
-            return "往下拉滑桿可以從這一張改。改好按「＋ 存成新的」留下來。"
+            return "往下拉滑桿可以從這一張改。改好按「＋ 存成我的軸」留下來。"
         }
         if matches {
-            return "長按自己存的手感：蓋過、重新命名、刪除。"
+            return "長按我的軸：蓋過、重新命名、刪除。"
+        }
+        if saved.count >= KeyHapticSavedFeel.limit, modifiedSaved == nil {
+            return "我的軸已經 \(KeyHapticSavedFeel.limit) 把，長按一把刪掉或蓋過，才存得下這組。"
         }
         if let name = originName {
             if modifiedSaved != nil {
-                return "從「\(name)」改過，還沒存。按下面的「更新」存回那一張，或「＋ 存成新的」另存一張。"
+                return "從「\(name)」改過，還沒存。按下面的「更新」存回那一張，或「＋ 存成我的軸」另存一把。"
             }
-            return "從「\(name)」改過，還沒存。按「＋ 存成新的」留下來。"
+            return "從「\(name)」改過，還沒存。按「＋ 存成我的軸」留下來。"
         }
-        return "這組還沒存。按「＋ 存成新的」留下來。"
-    }
-
-    /// 預設名字：「我的手感 N」，N 從 1 找起、跳過已經有的（刪過一張再存不會撞名）
-    private var nextName: String {
-        let names = Set(saved.map(\.name))
-        let number = (1 ... saved.count + 1).first { !names.contains("我的手感 \($0)") } ?? saved.count + 1
-        return "我的手感 \(number)"
+        return "這組還沒存。按「＋ 存成我的軸」留下來。"
     }
 
     private var originName: String? {
@@ -161,7 +143,7 @@ struct KeyHapticFeelPicker: View {
     }
 
     private var namingTitle: String {
-        naming == .new ? "幫這個手感取個名字" : "重新命名"
+        naming == .new ? "幫這把軸取個名字" : "重新命名"
     }
 
     private var namingShown: Binding<Bool> {
@@ -194,7 +176,7 @@ struct KeyHapticFeelPicker: View {
         guard !name.isEmpty else { return }
         switch kind {
         case .new:
-            let feel = KeyHapticSavedFeel(name: name, tuning: tuning)
+            let feel = KeyHapticSavedFeel(name: name, tuning: tuning, sound: KeySoundStyle.saved.rawValue)
             saved.append(feel)
             origin = .saved(feel.id)
         case let .rename(id):
@@ -207,6 +189,7 @@ struct KeyHapticFeelPicker: View {
     private func update(_ id: UUID) {
         guard let index = saved.firstIndex(where: { $0.id == id }) else { return }
         saved[index].tuning = tuning
+        saved[index].sound = KeySoundStyle.saved.rawValue
         origin = .saved(id)
         KeyHapticSavedFeel.store(saved)
     }
@@ -221,7 +204,7 @@ struct KeyHapticFeelPicker: View {
 }
 
 private extension KeyHapticTuning {
-    /// 自己存的卡上那一行小字：一眼看出大概是哪一種
+    /// 我的軸卡上那一行小字：一眼看出大概是哪一種
     var shortLine: String {
         switch engine {
         case .fine:
@@ -266,7 +249,7 @@ private struct FollowSoundRow: View {
     }
 }
 
-/// 卡片上面那一組的小標（推薦、機械軸、配按鍵聲、自己存的）
+/// 卡片上面那一組的小標（推薦、機械軸、配按鍵聲、我的軸）
 private struct GroupHeader: View {
     let title: String
 
@@ -320,13 +303,13 @@ private struct FeelCard: View {
     }
 }
 
-/// 「＋ 存成新的」：把現在的參數存成一張自己的卡
+/// 「＋ 存成我的軸」：把現在的參數和按鍵聲存成一把我的軸
 private struct AddFeelCard: View {
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Label("存成新的", systemImage: "plus")
+            Label("存成我的軸", systemImage: "plus")
                 .font(Typo.callout.font.weight(.semibold))
                 .foregroundStyle(Brand.theme.accent)
                 .padding(Gap.s3)
