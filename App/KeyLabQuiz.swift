@@ -157,7 +157,7 @@ struct KeyLabQuiz: Equatable {
         case .b: 1
         case .either: 0.9
         }
-        let sharpness: Double = switch tone {
+        let sharpness = switch tone {
         case .a: 0.3
         case .b: 0.55
         case .either: 0.5
