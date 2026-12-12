@@ -26,7 +26,7 @@ struct GuideView: View {
                 paragraph("英文鍵盤按住 ⇧ 滑到字母再放開，打出一個大寫。")
             }
             DomySection("機械軸：震動和按鍵聲") {
-                paragraph(Self.switchDetail)
+                paragraph(Self.mechSwitchDetail)
                 DomyDivider()
                 paragraph(Self.soundDetail)
                 DomyDivider()
@@ -87,7 +87,7 @@ struct GuideView: View {
     private static let peekDetail = "按住「符」往上滑，符號頁會先跑出來。滑到要的符號再放開，"
         + "打完還在注音鍵盤，不用自己切回來。英文鍵盤的「!#1」也一樣。"
 
-    private static let switchDetail = "到設定頁的「選擇機械軸」挑一種軸，像紅軸、茶軸、青軸。"
+    private static let mechSwitchDetail = "到設定頁的「選擇機械軸」挑一種軸，像紅軸、茶軸、青軸。"
         + "每一種軸有自己的震動和按鍵聲，點了會先震一下、響一下給你聽。"
         + "不想要震動和聲音就選「關閉」。"
 
