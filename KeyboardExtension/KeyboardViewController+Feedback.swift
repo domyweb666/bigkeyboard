@@ -3,7 +3,7 @@ import UIKit
 /// 按鍵的回饋：震動、聲音。兩個開關都在豆鍵 App 的設定頁（存在 App Group，要開完全取用才讀得到）。
 extension KeyboardViewController {
     /// 按鍵震動：每按一顆鍵震一下，字鍵和大鍵（空白、刪除、換行、切換）各照操控台調的震。
-    /// 第三方鍵盤讀不到系統「鍵盤回饋 → 觸覺」的開關，所以自己放開關（預設關，跟系統一樣）；
+    /// 第三方鍵盤讀不到系統「鍵盤回饋 → 觸覺」的開關，所以自己放開關（2026-12-13 起跟著選的機械軸，沒選過是黑軸、開著）；
     /// 鍵盤擴充要開完全取用才震得了
     func tapHaptic(for spec: KeySpec) {
         guard keyHaptics else { return }

@@ -9,6 +9,8 @@ struct MechSwitchView: View {
     private static let cardMinWidth: CGFloat = 150
 
     @State private var choice = MechSwitch.current
+    /// 現在的按鍵聲（音量條要不要放看它）；從觸覺實驗室回來時重讀
+    @State private var sound = KeySoundStyle.saved
     @AppStorage(KeySoundVolume.storageKey, store: SpaceKeySetting.defaults)
     private var keySoundVolume = KeySoundVolume.defaultDecibels
 
@@ -36,10 +38,11 @@ struct MechSwitchView: View {
                     MechSwitchCard(title: "關閉", detail: "不震動，也沒有按鍵聲", selected: choice == .off) {
                         MechSwitch.turnOff()
                         choice = .off
+                        sound = .off
                     }
                 }
                 if choice == .custom {
-                    Text("現在用的是在觸覺實驗室自己調的。點上面任何一種軸，會整組換掉。")
+                    Text("現在的震動和按鍵聲沒有對上任何一種軸（在觸覺實驗室調過，或是以前分開設的）。點上面任何一種軸，會整組換掉。")
                         .font(Typo.footnote.font)
                         .foregroundStyle(Ink.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -68,6 +71,7 @@ struct MechSwitchView: View {
         .onAppear {
             // 從觸覺實驗室回來：在那邊改過就變成自訂
             choice = MechSwitch.current
+            sound = KeySoundStyle.saved
             player.apply(.saved)
             player.warmUp()
         }
@@ -82,13 +86,13 @@ struct MechSwitchView: View {
 
     /// 現在有聲音的那一套；關閉、沒有聲音包時 nil（不放音量條）
     private var currentSound: KeySoundStyle? {
-        let sound = KeySoundStyle.saved
-        return choice == .off || sound.pack == nil ? nil : sound
+        choice == .off || sound.pack == nil ? nil : sound
     }
 
     private func choose(_ mech: MechSwitch) {
         mech.apply()
         choice = .mech(mech)
+        sound = mech.sound
         player.apply(mech.tuning)
         player.warmUp()
         player.play(.press(big: false))
