@@ -136,3 +136,30 @@ struct KeySoundStats: Codable {
                 + presses.map { "\($0.ms)/\($0.db)/\($0.media)" }.joined(separator: " "))
     }
 }
+
+extension KeySoundStats {
+    /// 從存的 JSON 讀：沒有的欄位用預設值。2026-12-13 加了 haptics、presses、ducked，
+    /// 之前存的沒有這三個；自動產生的讀法缺一個就整組讀不出來，舊紀錄會全部不見、下次存時被蓋掉
+    init(from decoder: Decoder) throws {
+        self.init(pack: "")
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        at = try container.decodeIfPresent(Date.self, forKey: .at) ?? at
+        pack = try container.decodeIfPresent(String.self, forKey: .pack) ?? pack
+        scheduled = try container.decodeIfPresent(Int.self, forKey: .scheduled) ?? scheduled
+        stalled = try container.decodeIfPresent(Int.self, forKey: .stalled) ?? stalled
+        notReady = try container.decodeIfPresent(Int.self, forKey: .notReady) ?? notReady
+        notRunning = try container.decodeIfPresent(Int.self, forKey: .notRunning) ?? notRunning
+        noSound = try container.decodeIfPresent(Int.self, forKey: .noSound) ?? noSound
+        interruptBegan = try container.decodeIfPresent(Int.self, forKey: .interruptBegan) ?? interruptBegan
+        interruptEnded = try container.decodeIfPresent(Int.self, forKey: .interruptEnded) ?? interruptEnded
+        configChanged = try container.decodeIfPresent(Int.self, forKey: .configChanged) ?? configChanged
+        rebuilt = try container.decodeIfPresent(Int.self, forKey: .rebuilt) ?? rebuilt
+        otherAudio = try container.decodeIfPresent(Bool.self, forKey: .otherAudio) ?? otherAudio
+        silenceHint = try container.decodeIfPresent(Bool.self, forKey: .silenceHint) ?? silenceHint
+        route = try container.decodeIfPresent(String.self, forKey: .route) ?? route
+        sampleRate = try container.decodeIfPresent(Double.self, forKey: .sampleRate) ?? sampleRate
+        haptics = try container.decodeIfPresent(Bool.self, forKey: .haptics) ?? haptics
+        presses = try container.decodeIfPresent([Press].self, forKey: .presses) ?? presses
+        ducked = try container.decodeIfPresent(Int.self, forKey: .ducked) ?? ducked
+    }
+}
