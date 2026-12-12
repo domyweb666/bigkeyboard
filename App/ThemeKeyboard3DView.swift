@@ -205,7 +205,7 @@ final class ThemeKeyboard3DView: UIView, UIGestureRecognizerDelegate {
         rig.press(index)
         wake()
         let slot = ThemeKeyboard3DParts.slots[index]
-        KeySoundPreview.keyDown(bigKey: slot.isBigKey, isDelete: slot.isDelete)
+        KeySoundPreview.keyDown(bigKey: slot.isBigKey)
         if KeyHapticSetting.isOn {
             // 跟鍵盤一樣照震動操控台調的震
             KeyHapticPlayer.app.play(.press(big: slot.isBigKey))

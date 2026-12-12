@@ -78,4 +78,21 @@ extension KeyboardViewController {
         keyboardView.setReturnLabel(Self.returnLabel(for: textDocumentProxy.returnKeyType))
         refreshBar()
     }
+
+    /// App 裡換了主題、調了鍵帽的樣子（立體、側邊高度、描邊）：重建鍵面，其他已經畫好的東西重新上色
+    func applyTheme() {
+        let saved = KeyboardTheme.saved
+        let raised = KeyDepthSetting.isOn
+        let edge = CGFloat(KeyDepthSetting.edgeHeight)
+        let outline = KeyDepthSetting.isOutlined ? CGFloat(KeyDepthSetting.outlineWidth) : 0
+        let sameLook = raised == SamsungTheme.raisedKeys && edge == SamsungTheme.keyEdgeHeight
+            && outline == SamsungTheme.keyOutlineWidth
+        guard saved != SamsungTheme.theme || !sameLook else { return }
+        SamsungTheme.theme = saved
+        SamsungTheme.raisedKeys = raised
+        SamsungTheme.keyEdgeHeight = edge
+        SamsungTheme.keyOutlineWidth = outline
+        showMode()
+        candidateBar.applyTheme()
+    }
 }

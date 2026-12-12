@@ -18,7 +18,7 @@ enum KeySoundPreview {
         .flatMap { Bundle(url: $0.appendingPathComponent("KeyboardExtension.appex")) }
 
     /// 選單要列的選項：聲音包只列音檔有包進來的
-    static let available: [KeySoundStyle] = KeySoundStyle.allCases.filter { style in
+    static let available: [KeySoundStyle] = KeySoundStyle.choices.filter { style in
         guard let pack = style.pack else { return true }
         guard let keyboardBundle else { return false }
         return KeySoundPlayer.isInstalled(pack, in: keyboardBundle)
@@ -28,13 +28,6 @@ enum KeySoundPreview {
         switch style {
         case .system, .off:
             return
-        case .distinct:
-            Task {
-                for id: SystemSoundID in [1104, 1155, 1156] {
-                    AudioServicesPlaySystemSound(id)
-                    try? await Task.sleep(for: gap)
-                }
-            }
         default:
             // 其餘都是聲音包（KeySoundStyle.pack 不是 nil）。
             // 沒有彈回聲的那幾套，play(.up) 找不到音檔就不出聲
@@ -88,9 +81,9 @@ enum KeySoundPreview {
     }
 
     /// 手指碰到鍵帽的那一下，照設定頁選的按鍵聲播；選「關閉」不出聲。
-    /// 「跟隨 iPhone 設定」在鍵盤上是 playInputClick，那個只有鍵盤裡叫得動，App 裡改播系統鍵盤的字母鍵聲。
-    /// 聲音包還沒讀好的那一下不出聲（鍵盤上是退回系統按鍵聲，App 裡沒有那個可以退）
-    static func keyDown(bigKey: Bool, isDelete: Bool) {
+    /// 「跟隨 iPhone 設定」（沒開完全取用時鍵盤用的）在鍵盤上是 playInputClick，那個只有鍵盤裡叫得動，App 裡改播系統鍵盤的字母鍵聲。
+    /// 聲音包還沒讀好的那一下不出聲（跟鍵盤一樣）
+    static func keyDown(bigKey: Bool) {
         let style = KeySoundStyle.saved
         if let pack = style.pack {
             guard let keyboardBundle else { return }
@@ -98,10 +91,6 @@ enum KeySoundPreview {
             player.gain = KeySoundVolume.gain
             player.load(pack: pack, from: keyboardBundle)
             player.play(.down, bigKey: bigKey)
-        } else if style == .distinct {
-            // 跟鍵盤一樣：字母 1104、刪除 1155、空白與功能鍵 1156
-            let big: SystemSoundID = isDelete ? 1155 : 1156
-            AudioServicesPlaySystemSound(bigKey ? big : 1104)
         } else if style == .system {
             AudioServicesPlaySystemSound(1104)
         }

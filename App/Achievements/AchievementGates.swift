@@ -16,32 +16,6 @@ struct AchievementFullAccessGate: View {
     }
 }
 
-/// 完全取用開了、還沒回答：先問才數（審核指南 2.5.14）。
-/// 這一版按「開始數」只存回答，鍵盤還不會數（片 3）；「先不要」也是回答，卡片收起來只剩最下面的開關
-struct AchievementCountingGate: View {
-    let hidden: [Achievement]
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        AchievementGateCard(hidden: hidden, optional: false, title: AchievementText.askTitle) {
-            Text(AchievementText.askBody)
-            let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(spacing: Gap.s2 + Gap.s1 / 2))
-                : AnyLayout(HStackLayout(spacing: Gap.s2 + Gap.s1 / 2))
-            layout {
-                Button(AchievementText.start) {
-                    Achievements.setCounting(true)
-                }
-                .buttonStyle(AchievementButtonStyle())
-                Button(AchievementText.notNow) {
-                    Achievements.setCounting(false)
-                }
-                .buttonStyle(AchievementButtonStyle(secondary: true))
-            }
-        }
-    }
-}
-
 /// 兩張說明卡共用的外框：膠囊、標題、4 張小剪影加張數、內文和按鈕
 private struct AchievementGateCard<Content: View>: View {
     let hidden: [Achievement]

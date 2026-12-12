@@ -119,7 +119,7 @@ struct KeyHapticFeelPicker: View {
     /// 現在的參數不是任何一張卡：從哪一張改的
     private var status: String {
         if tuning == .standard {
-            return "現在是改版前的震法（系統輕點・輕）。點一張卡，再按上面的試打區摸摸看。"
+            return "現在是預設的震法（細調・力道拉滿、偏脆）。點一張卡，再按上面的試打區摸摸看。"
         }
         let matches = KeyHapticPreset.all.contains { $0.tuning == tuning } || saved.contains { $0.tuning == tuning }
         if matches, saved.isEmpty {
