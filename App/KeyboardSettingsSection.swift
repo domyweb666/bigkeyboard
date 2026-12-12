@@ -62,7 +62,8 @@ struct KeyboardStatusCard: View {
     }
 }
 
-/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡＋按鍵震動、鍵帽立體感、按鍵聲（選聲音包時多一條音量）。
+/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡＋按鍵震動、觸覺實驗室（震動、按鍵聲、鍵帽的樣子都在裡面調）、
+/// 按鍵聲（選聲音包時多一條音量）。
 /// 還沒收到鍵盤資料時淡掉，區標題旁掛「開完全取用才有作用」，但照樣可以改
 struct KeyboardSettingsSection: View {
     /// 還沒收到鍵盤資料時，要開完全取用才有作用的設定淡掉到多少（仍然可以按：偵測可能不準）
@@ -72,7 +73,6 @@ struct KeyboardSettingsSection: View {
     let keyboardSeen: Date?
     @Binding var spaceSelectsFirstCandidate: Bool
     @Binding var keyHaptics: Bool
-    @Binding var raisedKeys: Bool
     @Binding var keySound: KeySoundStyle
     @Binding var keySoundVolume: Double
 
@@ -102,53 +102,18 @@ struct KeyboardSettingsSection: View {
                     .onChange(of: keyHaptics) {
                         KeyHapticTuning.postChanged()
                     }
-                if keyHaptics {
-                    DomyDivider()
-                    NavigationLink {
-                        KeyHapticConsoleView()
-                    } label: {
-                        VeggieRow(icon: "slider.horizontal.3", title: "震動操控台", accessory: .push)
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(dim)
+                DomyDivider()
+                NavigationLink {
+                    KeyHapticConsoleView()
+                } label: {
+                    VeggieRow(icon: "slider.horizontal.3", title: "觸覺實驗室", accessory: .push)
                 }
+                .buttonStyle(.plain)
+                .opacity(dim)
                 DomyDivider()
-                VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
-                    .opacity(dim)
-                DomyDivider()
-                soundRows
+                KeySoundRows(keySound: $keySound, keySoundVolume: $keySoundVolume, dim: dim)
             }
             .padding(.top, Gap.s1)
-        }
-    }
-
-    /// 按鍵聲選單＋音量滑桿。音量只管聲音包；系統的按鍵聲豆鍵調不動，選那幾種時不放滑桿
-    @ViewBuilder private var soundRows: some View {
-        Menu {
-            Picker("按鍵聲", selection: $keySound) {
-                ForEach(KeySoundPreview.available) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-        } label: {
-            VeggieRow(icon: "speaker.wave.2", title: "按鍵聲", value: keySound.title, accessory: .push)
-        }
-        .buttonStyle(.plain)
-        .opacity(dim)
-        // 選了就先播給人聽，不用切去別的 App 打字才知道是什麼聲音
-        .onChange(of: keySound) { _, style in
-            KeySoundPreview.play(style)
-            // 成就「試音」：聽過幾種
-            Achievements.recordSound(style)
-            // 震動操控台「選按鍵聲時，震動跟著換」開著：震動換成這套聲音配好的手感
-            if let tuning = KeyHapticFollowsSound.follow(style) {
-                KeyHapticPlayer.app.apply(tuning)
-            }
-        }
-        if keySound.pack != nil {
-            DomyDivider()
-            KeySoundVolumeRow(volume: $keySoundVolume, style: keySound)
-                .opacity(dim)
         }
     }
 

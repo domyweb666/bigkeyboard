@@ -190,7 +190,7 @@ struct KeyHapticPresetGroup: Identifiable {
 // MARK: - 配按鍵聲
 
 extension KeyHapticPreset {
-    /// 配某一套按鍵聲的手感，卡片名字就是那套聲音的名字。系統的聲音、三種按鍵聲、關閉沒有（nil）
+    /// 配某一套按鍵聲的手感，卡片名字就是那套聲音的名字。系統的聲音、關閉沒有（nil）
     static func matched(for style: KeySoundStyle) -> KeyHapticPreset? {
         guard let feel = soundFeels[style] else { return nil }
         return KeyHapticPreset(name: style.title, detail: feel.detail, tuning: feel.tuning)
@@ -200,7 +200,6 @@ extension KeyHapticPreset {
     /// .vibe/手感對照-2026-12-10-震動/聲音量測.md）：撞到底那一下的頻率高低換成銳利度、
     /// 聲音多飽換成力道、拖多久換成尾巴，喀噠、喀啦量到觸底前早 6～7 毫秒有一聲喀。
     /// 量完再手調過（2026-12-10）：
-    /// - 嗶聲是電子聲、量出來太重，調輕（0.85 → 0.65）、拿掉尾巴
     /// - 大鍵至少比字鍵重 0.05（量出來有的比字鍵輕，打起來分不出大鍵）
     /// - 放開乘 0.6，對齊彈回聲播放時的大小
     /// 沒寫前一下的就是沒有；放開力道沒寫的是那套沒有彈回聲，放開不震
@@ -231,21 +230,6 @@ extension KeyHapticPreset {
             pre: click(0.45, gapMs: 7),
             letter: tap(0.7, 0.7, 5), big: tap(0.75, 0.85, 10),
             releasePre: click(0.2, gapMs: 6), release: tap(0.2, 0.7, 10), repeatIntensity: 0.4
-        )),
-        .beep: ("短而脆，放開不震", sound(
-            letter: tap(0.65, 0.7, 0), big: tap(0.7, 0.6, 0), repeatIntensity: 0.4
-        )),
-        .beans: ("重、悶，每一下拖一段尾巴", sound(
-            letter: tap(0.8, 0.45, 30), big: tap(0.85, 0.3, 30), repeatIntensity: 0.5
-        )),
-        .woodblock: ("重而厚，大鍵尾巴更長", sound(
-            letter: tap(0.8, 0.45, 25), big: tap(0.85, 0.4, 35), repeatIntensity: 0.5
-        )),
-        .typewriter: ("很脆很硬，像敲在金屬上", sound(
-            letter: tap(0.7, 1, 10), big: tap(0.75, 0.9, 10), repeatIntensity: 0.45
-        )),
-        .laptop: ("偏脆、帶一點尾巴，大鍵比較重", sound(
-            letter: tap(0.65, 0.75, 15), big: tap(0.8, 0.8, 25), repeatIntensity: 0.4
         )),
     ]
 

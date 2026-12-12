@@ -169,14 +169,14 @@ struct DataSettingsSection: View {
         ClipboardHistory.update { $0 = ClipboardHistory.File() }
         spaceSelectsFirstCandidate = false
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticSetting.storageKey)
-        // 震動操控台調的也回到原本的
+        // 觸覺實驗室調的也回到預設
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticTuning.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticStats.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticSavedFeel.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyHapticFollowsSound.storageKey)
         KeyHapticPlayer.app.apply(.standard)
         KeyHapticTuning.postChanged()
-        SpaceKeySetting.defaults?.removeObject(forKey: KeyDepthSetting.storageKey)
+        KeyDepthSetting.clear()
         SpaceKeySetting.defaults?.removeObject(forKey: KeySoundStyle.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: KeyboardSeen.storageKey)
         SpaceKeySetting.defaults?.removeObject(forKey: OpenTiming.storageKey)

@@ -10,7 +10,7 @@ enum Achievements {
     /// 這次新拿到了：上面滑下一條。userInfo[newIDsKey] 是代號陣列
     nonisolated static let didUnlock = Notification.Name("Achievements.didUnlock")
     nonisolated static let newIDsKey = "ids"
-    /// 使用者對「要讓豆鍵幫你數嗎？」的回答，存 App Group（之後鍵盤要讀）；沒問過是沒有這個值
+    /// 成就頁最下面「數打字次數」開關，存 App Group（之後鍵盤要讀）；沒動過是沒有這個值，算開著
     nonisolated static let countingKey = "usageCounting"
 
     /// 代號 → 拿到那天
@@ -159,7 +159,7 @@ enum Achievements {
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 
-    /// 「開始數」「先不要」、成就頁最下面的開關。這一版只存回答，鍵盤還不會數（片 3）
+    /// 成就頁最下面的開關。這一版只存開關，鍵盤還不會數（片 3）
     static func setCounting(_ on: Bool) {
         SpaceKeySetting.defaults?.set(on, forKey: countingKey)
         latest.counting = on
@@ -204,8 +204,9 @@ enum Achievements {
         Set(defaults.stringArray(forKey: freshKey) ?? [])
     }
 
+    /// 沒回答過就是開著（2026-12-12 多米：成就裡的「開始數」應該設成預設）；成就頁最下面的開關可以關
     private static var countingAnswer: Bool? {
-        SpaceKeySetting.defaults?.object(forKey: countingKey) as? Bool
+        SpaceKeySetting.defaults?.object(forKey: countingKey) as? Bool ?? true
     }
 
     /// 第一次打開豆鍵那天；清除過資料就從清除那天

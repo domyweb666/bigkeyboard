@@ -1,11 +1,16 @@
 import UIKit
 
 /// 立體鍵帽的側邊：用鍵帽自己那層的影子畫（不模糊、實色、往下偏），不多加圖層。
-/// 平的鍵帽（raised 關著）影子照原本：1 點淡影，深色模式濃一點
+/// 平的鍵帽（raised 關著）影子照原本：1 點淡影，深色模式濃一點。描邊也在這裡畫（顏色跟深淺色走）
 extension KeyButton {
     /// 側邊的顏色、露出多高。鍵色換了（⇧ 亮暗）、深淺色切了都要重算：影子的顏色不會自己跟著變。
     /// 把影子關掉的按鈕（候選字、剪貼簿）不動
     func refreshEdge() {
+        if outlineWidth > 0 {
+            layer.borderWidth = outlineWidth
+            layer.borderColor = SamsungTheme.keyText.resolvedColor(with: traitCollection)
+                .withAlphaComponent(SamsungTheme.keyOutlineAlpha).cgColor
+        }
         guard raised else {
             if layer.shadowOpacity > 0 {
                 layer.shadowOpacity = traitCollection.userInterfaceStyle == .dark ? 0.35 : 0.12

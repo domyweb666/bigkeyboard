@@ -6,9 +6,10 @@ extension KeyHapticPlayer {
     static let app = KeyHapticPlayer(tuning: .saved, recordsStats: false)
 }
 
-/// 震動操控台（設定頁「按鍵震動」打開後多一列，點進來）。
+/// 觸覺實驗室（設定頁「鍵盤」區，點進來）。原本叫震動操控台，只有「按鍵震動」開著才看得到。
 /// 2026-12-10 多米：打字體感不好，很大一部分是震動沒調好，要能自己調參數找手感。
-/// 最上面是試打區（不用切去別的 App）；底下挑起點、選震法、一條一條拉。
+/// 2026-12-12 多米：鍵盤弄成他可以調整的，他要測試，設置觸覺實驗室：一直看得到，多了鍵帽的樣子、按鍵聲。
+/// 最上面是試打區（不用切去別的 App）；底下鍵帽、按鍵聲，再來挑起點、選震法、一條一條拉。
 /// 每拉一下就存進 App Group、通知鍵盤：切到豆鍵在「用真的豆鍵打打看」打字，就是新的震法
 struct KeyHapticConsoleView: View {
     @State private var tuning = KeyHapticTuning.saved
@@ -17,7 +18,7 @@ struct KeyHapticConsoleView: View {
     /// 上一次試震的時間（同一刻只震第一下）
     @State private var lastSample = Date.distantPast
 
-    /// 換起點、回到原本的會一次改好幾條：每條滑桿、震法的 onChange 都會叫 sample，這段時間內的只震第一下
+    /// 換起點、回到預設會一次改好幾條：每條滑桿、震法的 onChange 都會叫 sample，這段時間內的只震第一下
     private static let sampleGap: TimeInterval = 0.03
 
     private var player: KeyHapticPlayer {
@@ -32,6 +33,8 @@ struct KeyHapticConsoleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Gap.s6) {
                     realKeyboardSection
+                    KeyCapLookSection()
+                    KeySoundLabSection()
                     KeyHapticFeelPicker(tuning: $tuning) {
                         sample(.press(big: false))
                     }
@@ -48,7 +51,7 @@ struct KeyHapticConsoleView: View {
         }
         .background(Brand.theme.canvas)
         .tabBarClearance()
-        .navigationTitle("震動操控台")
+        .navigationTitle("觸覺實驗室")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             player.apply(tuning)
@@ -76,7 +79,7 @@ struct KeyHapticConsoleView: View {
 
     // MARK: - 區塊
 
-    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震。要先開「允許完全取用」。"
+    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震、新的聲音、新的鍵帽。要先開「允許完全取用」和設定頁的「按鍵震動」。"
 
     private var realKeyboardSection: some View {
         DomySection("用真的豆鍵打打看", footer: Self.realKeyboardFooter) {
@@ -117,8 +120,8 @@ struct KeyHapticConsoleView: View {
 
     private var engineFooter: String {
         switch tuning.engine {
-        case .fine: "細調用 Core Haptics：力道、銳利度、尾巴都能調，觸底、回頂之前還能多一下凸點或喀。"
-        case .system: "系統輕點是 iPhone 內建的五種輕點，只能調樣式和力道。改版前一直是「輕」。"
+        case .fine: "細調用 Core Haptics：手指一碰就震，力道、銳利度、尾巴都能調，觸底、回頂之前還能多一下凸點或喀。預設就是細調。"
+        case .system: "系統輕點是 iPhone 內建的五種輕點，只能調樣式和力道，按下去會慢一點點。12-12 之前的預設是「輕」。"
         }
     }
 
@@ -175,7 +178,7 @@ struct KeyHapticConsoleView: View {
                 copied = true
             }
             .buttonStyle(DomyButtonStyle())
-            Button("回到原本的震法") {
+            Button("震動回到預設") {
                 tuning = .standard
                 sample(.press(big: false))
             }

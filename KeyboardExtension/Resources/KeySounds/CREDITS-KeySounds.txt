@@ -51,12 +51,6 @@
   來源：https://mechvibes.com/sound-packs/huntsman-mini
   授權：CC BY 4.0
 
-老電腦嗶聲
-  原名：ATARIST.WAV
-  上傳者：davc
-  來源：https://mechvibes.com/sound-packs/atarist-wav
-  授權：CC BY 4.0
-
 有修改（每一包都是）：
 照包裡的設定把長音檔切成一顆一顆鍵的聲音，只取字母、數字、標點和空白、Enter、Backspace；
 同一聲只留一個，一般鍵最多留 20 個；轉成單聲道 44.1 kHz 16 bit wav；

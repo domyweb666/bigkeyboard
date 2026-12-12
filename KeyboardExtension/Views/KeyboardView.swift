@@ -327,6 +327,7 @@ extension KeyboardView {
         let b = KeyButton()
         b.sinksWhenPressed = true
         b.raised = SamsungTheme.raisedKeys
+        b.outlineWidth = SamsungTheme.keyOutlineWidth
         b.label.text = spec.label
         if spec.isTone {
             b.label.font = SamsungTheme.keyFont(ofSize: SamsungTheme.toneFontSize, bold: true)

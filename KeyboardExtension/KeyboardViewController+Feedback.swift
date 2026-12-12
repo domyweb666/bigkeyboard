@@ -1,4 +1,3 @@
-import AudioToolbox
 import UIKit
 
 /// 按鍵的回饋：震動、聲音。兩個開關都在豆鍵 App 的設定頁（存在 App Group，要開完全取用才讀得到）。
@@ -33,7 +32,8 @@ extension KeyboardViewController {
     }()
 
     /// 叫出鍵盤：讀設定、叫醒引擎、這一次的紀錄重記。
-    /// App 的震動操控台改了參數、開關：鍵盤開著也馬上換（拿最新的設定，不是叫出來那時的）
+    /// App 的觸覺實驗室改了震動、按鍵聲、鍵帽的樣子：鍵盤開著也馬上換（拿最新的設定，不是叫出來那時的），
+    /// 多米 12-12 要邊調邊在鍵盤上試
     func beginHaptics() {
         reloadHaptics(warm: true)
         Self.keyHapticPlayer.beginStats()
@@ -41,6 +41,9 @@ extension KeyboardViewController {
             guard let self else { return }
             SpaceKeySetting.defaults?.synchronize()
             reloadHaptics(warm: viewIfLoaded?.window != nil)
+            guard viewIfLoaded?.window != nil, Self.keySoundOwner === self else { return }
+            reloadKeySound()
+            applyTheme()
         }
     }
 
@@ -70,61 +73,43 @@ extension KeyboardViewController {
     }
 
     /// 按鍵聲（手指碰到鍵的那一下），照 App 設定頁選的：
-    /// 跟隨 iPhone 設定走系統的那一種（iPhone 的「設定 → 聲音與觸覺 → 鍵盤回饋 → 聲音」關著就不響）；
-    /// 三種按鍵聲是字母、刪除、功能鍵各用系統鍵盤的那三種聲音，光聽就知道按了哪一類；
-    /// 機械鍵盤聲音包隨機播一個「按下去」的錄音，空白、刪除、換行這些大鍵播比較低的那幾個；關閉就不出聲
+    /// 機械鍵盤聲音包隨機播一個「按下去」的錄音，空白、刪除、換行這些大鍵播比較低的那幾個；關閉就不出聲。
+    /// 沒開完全取用（讀不到 App 選的）是跟隨 iPhone 設定，走系統的那一種
     func playKeySound(for spec: KeySpec) {
-        playPressSound(systemSound: Self.soundID(for: spec.action), bigKey: !KeyboardView.isCharacterKey(spec))
+        playPressSound(bigKey: !KeyboardView.isCharacterKey(spec))
     }
 
     /// 選了一個候選字（候選列、展開的全部候選）：跟按一顆字鍵一樣響、一樣震（2026-11-22 多米要求）。
     /// 選字是手指放開才算，聲音也在那時響：候選列能左右捲，按下就響的話，捲一下也會響。
     /// 機械鍵盤只播按下那聲，不接彈回聲（選字是一下，兩聲擠在一起像連按兩次）
     func candidateFeedback() {
-        playPressSound(systemSound: Self.characterSound, bigKey: false)
+        playPressSound(bigKey: false)
         if keyHaptics {
             Self.keyHapticPlayer.play(.press(big: false))
         }
     }
 
-    private func playPressSound(systemSound: SystemSoundID, bigKey: Bool) {
+    private func playPressSound(bigKey: Bool) {
         switch keySound {
         case .system:
             UIDevice.current.playInputClick()
-        case .distinct:
-            AudioServicesPlaySystemSound(systemSound)
         case .off:
             break
         default:
             // 其餘都是聲音包（KeySoundStyle.pack 不是 nil）。
-            // 這一套的音檔沒包進來、播放器還沒在背景開好、或開不起來，
-            // 就退回系統鍵盤的按鍵聲，不要變成沒聲音。不用 playInputClick：
-            // 那個跟著 iPhone 的「鍵盤回饋 → 聲音」，關著就一樣沒聲音
-            // （2026-12-09 真機整段無聲）
-            if !Self.keySoundPlayer.play(.down, bigKey: bigKey) {
-                AudioServicesPlaySystemSound(systemSound)
-            }
+            // 播放器還沒在背景開好、或正在重開時，這一下就不出聲：
+            // 以前退回系統鍵盤的按鍵聲，那個聲音跟著鈴聲音量、比聲音包大很多，
+            // 2026-12-12 多米：「一開始幾顆很大聲，後面沒聲音」——前幾顆就是退回的系統聲，
+            // 後面才是跟著媒體音量、壓過音量的聲音包。沒播的次數照樣記在叫出紀錄
+            Self.keySoundPlayer.play(.down, bigKey: bigKey)
         }
     }
 
     /// 手指離開鍵的那一下：機械鍵盤聲音包播鍵「彈回來」的聲音。
     /// 真的鍵盤按下、放開各響一聲，兩聲隔多久看手指按多久；其他按鍵聲放開不出聲。
-    /// 豆子、木魚、打字機、筆電、綿密、老電腦嗶聲這幾套沒有彈回聲的音檔，
-    /// play 找不到就不播
+    /// 綿密這套沒有彈回聲的音檔，play 找不到就不播
     func playKeyReleaseSound(for spec: KeySpec) {
         guard keySound.pack != nil else { return }
         Self.keySoundPlayer.play(.up, bigKey: !KeyboardView.isCharacterKey(spec))
-    }
-
-    /// 系統鍵盤的字母鍵聲
-    private static let characterSound: SystemSoundID = 1104
-
-    /// 系統鍵盤的三種按鍵聲：字母 1104、刪除 1155、空白與功能鍵 1156
-    private static func soundID(for action: KeySpec.Action) -> SystemSoundID {
-        switch action {
-        case .bopomofo, .letter, .text: characterSound
-        case .backspace: 1155
-        default: 1156
-        }
     }
 }

@@ -62,7 +62,7 @@ final class KeyboardViewController: UIInputViewController {
     var hostOverridesMode = false
     /// App 設定：按鍵震動（要開完全取用才讀得到、才震得了）。鍵盤每次叫出來時重讀
     var keyHaptics = false
-    /// App 設定：按鍵聲要哪一種（跟隨 iPhone 設定、三種按鍵聲、機械鍵盤聲音包、關閉）。鍵盤每次叫出來時重讀
+    /// App 設定：按鍵聲要哪一種（機械鍵盤聲音包、關閉；沒開完全取用是跟隨 iPhone 設定）。鍵盤每次叫出來時重讀
     var keySound = KeySoundStyle.system
     /// 整個行程共用一個：系統每次叫出鍵盤都建新的控制器，跟著控制器走的話音檔每次都要重讀
     static let keySoundPlayer = KeySoundPlayer(recordsStats: true)
@@ -156,8 +156,9 @@ final class KeyboardViewController: UIInputViewController {
         keyboardView.onKey = { [weak self] spec, near in self?.handleKey(spec, alternatives: near) }
         keyboardView.onLongKey = { [weak self] spec in self?.handleLongPress(spec) }
         keyboardView.onAnyPress = { [weak self] spec in
-            self?.playKeySound(for: spec)
+            // 先震再出聲：手指一碰到就震（12-12 多米：按壓要有即時反饋）
             self?.tapHaptic(for: spec)
+            self?.playKeySound(for: spec)
             self?.warmUpCursorHaptic(for: spec)
         }
         keyboardView.onAnyRelease = { [weak self] spec in self?.keyReleased(spec) }
@@ -194,12 +195,9 @@ final class KeyboardViewController: UIInputViewController {
         clipboardOpen = false
         spaceSelectsFirstCandidate = hasFullAccess && SpaceKeySetting.selectsFirstCandidate
         beginHaptics()
-        keySound = hasFullAccess ? KeySoundStyle.saved : .system
         Self.keySoundOwner = self
         MemoryFuse.appearing(self)
-        // 按鍵聲音量跟其他設定一樣每次叫出來重讀：在 App 拉完滑桿，切回來打字就是新的大小
-        Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
-        Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
+        reloadKeySound()
         applyTheme()
         keyboardView.shift = .off
         applyHostTraits()
@@ -264,13 +262,26 @@ final class KeyboardViewController: UIInputViewController {
         coordinator.animate(alongsideTransition: { _ in self.applyHeight() })
     }
 
-    /// App 裡換了主題、開關了鍵帽立體感：重建鍵面，其他已經畫好的東西重新上色
-    private func applyTheme() {
+    /// 按鍵聲選哪套、多大聲：叫出鍵盤時讀，App 觸覺實驗室改了也馬上讀（在 App 拉完滑桿，切回來打字就是新的）
+    func reloadKeySound() {
+        keySound = hasFullAccess ? KeySoundStyle.saved : .system
+        Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
+        Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
+    }
+
+    /// App 裡換了主題、調了鍵帽的樣子（立體、側邊高度、描邊）：重建鍵面，其他已經畫好的東西重新上色
+    func applyTheme() {
         let saved = KeyboardTheme.saved
         let raised = KeyDepthSetting.isOn
-        guard saved != SamsungTheme.theme || raised != SamsungTheme.raisedKeys else { return }
+        let edge = CGFloat(KeyDepthSetting.edgeHeight)
+        let outline = KeyDepthSetting.isOutlined ? CGFloat(KeyDepthSetting.outlineWidth) : 0
+        let sameLook = raised == SamsungTheme.raisedKeys && edge == SamsungTheme.keyEdgeHeight
+            && outline == SamsungTheme.keyOutlineWidth
+        guard saved != SamsungTheme.theme || !sameLook else { return }
         SamsungTheme.theme = saved
         SamsungTheme.raisedKeys = raised
+        SamsungTheme.keyEdgeHeight = edge
+        SamsungTheme.keyOutlineWidth = outline
         showMode()
         candidateBar.applyTheme()
     }

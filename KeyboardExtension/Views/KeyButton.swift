@@ -41,6 +41,12 @@ final class KeyButton: UIControl {
     /// 立體鍵帽：底下多一條側邊，按下時鍵帽往下走、側邊收起來（KeyButton+Raised.swift）。
     /// 建鍵時在指定 normalColor 之前設好：側邊是指定鍵色時跟著畫上去的
     var raised = false
+    /// 鍵帽外圈描邊多粗，0 是不描（App 觸覺實驗室調）。跟 raised 一樣建鍵時設好
+    var outlineWidth: CGFloat = 0 {
+        didSet {
+            refreshEdge()
+        }
+    }
 
     var normalColor: UIColor = SamsungTheme.keyWhite {
         didSet {
