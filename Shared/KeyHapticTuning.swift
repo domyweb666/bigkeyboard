@@ -145,14 +145,12 @@ struct KeyHapticTuning: Codable, Equatable {
     /// 跨行程通知的名字（Darwin 通知，不帶資料；收到的人自己去 App Group 讀）
     static let changedNotification = "org.domyweb.bigkeyboard.keyHapticTuningChanged"
 
-    /// 預設的震法。2026-12-12 多米：震動感不強烈、按下沒有即時的感覺，要即時、強一點。
-    /// 改成細調（Core Haptics，手指一碰到鍵就震，不用等系統輕點排隊）、力道拉滿、偏脆，放開不震
-    static let standard = KeyHapticTuning(
-        engine: .fine,
-        letter: Tap(intensity: 1, sharpness: 0.7, tailMs: 0),
-        big: Tap(intensity: 1, sharpness: 0.5, tailMs: 0),
-        repeatIntensity: 0.6
-    )
+    /// 預設的震法：預設那一軸（黑軸）的震動。
+    /// 2026-12-12 多米：震動感不強烈、按下沒有即時的感覺，要即時、強一點，改成細調、力道拉滿、偏脆；
+    /// 2026-12-13 改成選機械軸，預設跟著預設那一軸，按鍵聲才配得起來（MechSwitch）
+    static var standard: KeyHapticTuning {
+        MechSwitch.standard.tuning
+    }
     /// 12-12 之前的預設（系統輕點・輕、力道 0.7）。存的跟它一樣的人（沒調過、按過「回到原本的震法」）換成新的預設
     static let legacy = KeyHapticTuning()
 

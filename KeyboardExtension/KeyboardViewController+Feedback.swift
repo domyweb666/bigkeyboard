@@ -71,6 +71,7 @@ extension KeyboardViewController {
         keySound = hasFullAccess ? KeySoundStyle.saved : .system
         Self.keySoundPlayer.gain = hasFullAccess ? KeySoundVolume.gain : KeySoundVolume.defaultGain
         Self.keySoundPlayer.load(pack: keySound.pack, from: .main)
+        Self.keySoundPlayer.noteHaptics(keyHaptics)
     }
 
     /// 空白鍵一按下就叫醒震動馬達：按住 0.4 秒進觸控板要震，按鍵震動關著時馬達是冷的，到時候才叫會慢半拍

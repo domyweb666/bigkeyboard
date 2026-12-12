@@ -8,14 +8,13 @@ enum KeySoundStyle: String, CaseIterable, Identifiable {
     /// 2026-12-12 多米：除了機械鍵盤以外的聲音都刪掉。這個留著只給「沒開完全取用」用
     /// （鍵盤讀不到 App 選的那套，就播系統的按鍵聲），選單上不列
     case system
-    /// 下面九套是 Mechvibes 社群聲音包（docs/make_mechvibes_keysounds.py 切的；
+    /// 下面七套是 Mechvibes 社群聲音包（docs/make_mechvibes_keysounds.py 切的；
     /// 來源、授權見 CREDITS-KeySounds.txt）。2026-12-09 多米聽過試聽頁，九套都加、
     /// 原本的清脆／厚實／復古拿掉。名字照聲音的感覺取，不寫廠牌、軸的名字
     case thocky
     case asmr
     case creamy
     case blue
-    case firstclick
     case mad
     case verve
     case mini
@@ -36,7 +35,6 @@ enum KeySoundStyle: String, CaseIterable, Identifiable {
         case .asmr: "機械鍵盤・奶油"
         case .creamy: "機械鍵盤・綿密"
         case .blue: "機械鍵盤・喀噠"
-        case .firstclick: "機械鍵盤・輕脆"
         case .mad: "機械鍵盤・爽脆"
         case .verve: "機械鍵盤・啵啵"
         case .mini: "機械鍵盤・喀啦"
@@ -54,10 +52,10 @@ enum KeySoundStyle: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 讀檔時把 40 毫秒後的低頻尾巴淡掉、80 毫秒截掉（KeySoundPlayer.trim）：機械鍵盤八套
+    /// 讀檔時把 40 毫秒後的低頻尾巴淡掉、80 毫秒截掉（KeySoundPlayer.trim）：機械鍵盤七套
     var shortensTail: Bool {
         switch self {
-        case .thocky, .asmr, .creamy, .blue, .firstclick, .mad, .verve, .mini: true
+        case .thocky, .asmr, .creamy, .blue, .mad, .verve, .mini: true
         default: false
         }
     }
@@ -68,16 +66,18 @@ enum KeySoundStyle: String, CaseIterable, Identifiable {
     /// 不換的話舊選擇讀不出來，會默默變回「跟隨 iPhone 設定」
     /// 2026-12-12 多米說除了機械鍵盤以外都刪掉：跟隨 iPhone 設定、三種按鍵聲、老電腦嗶聲、
     /// 豆子落碗、木魚、打字機、筆電鍵盤，選過的都換成預設那套（defaultStyle）
+    /// 2026-12-13 改成選機械軸，輕脆沒有軸配到、拿掉，選過的換成聲音最像的爽脆
     private static let retired: [String: KeySoundStyle] = [
         "crisp": .mad, "thick": .thocky, "vintage": .blue,
         "system": defaultStyle, "distinct": defaultStyle, "beep": defaultStyle, "beans": defaultStyle,
         "woodblock": defaultStyle, "typewriter": defaultStyle, "laptop": defaultStyle,
+        "firstclick": .mad,
     ]
 
     /// 沒選過時用哪一套（2026-12-12 起：只剩機械鍵盤，預設低沉）
     static let defaultStyle = KeySoundStyle.thocky
 
-    /// 設定頁選單列的：機械鍵盤八套和關閉。「跟隨 iPhone 設定」不列（只給沒開完全取用時用）
+    /// 設定頁選單列的：機械鍵盤七套和關閉。「跟隨 iPhone 設定」不列（只給沒開完全取用時用）
     static let choices = allCases.filter { $0 != .system }
 
     static var saved: KeySoundStyle {

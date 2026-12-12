@@ -9,6 +9,7 @@ extension KeyHapticPlayer {
 /// 觸覺實驗室（設定頁「鍵盤」區，點進來）。原本叫震動操控台，只有「按鍵震動」開著才看得到。
 /// 2026-12-10 多米：打字體感不好，很大一部分是震動沒調好，要能自己調參數找手感。
 /// 2026-12-12 多米：鍵盤弄成他可以調整的，他要測試，設置觸覺實驗室：一直看得到，多了鍵帽的樣子、按鍵聲。
+/// 2026-12-13：入口搬到「選擇機械軸」那一頁最下面，鍵帽的樣子搬到設定頁。在這裡改過就不是任何一軸，選擇機械軸顯示「自訂」。
 /// 最上面是試打區（不用切去別的 App）；底下鍵帽、按鍵聲，再來挑起點、選震法、一條一條拉。
 /// 每拉一下就存進 App Group、通知鍵盤：切到豆鍵在「用真的豆鍵打打看」打字，就是新的震法
 struct KeyHapticConsoleView: View {
@@ -33,7 +34,6 @@ struct KeyHapticConsoleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Gap.s6) {
                     realKeyboardSection
-                    KeyCapLookSection()
                     KeySoundLabSection()
                     KeyHapticFeelPicker(tuning: $tuning) {
                         sample(.press(big: false))
@@ -79,7 +79,7 @@ struct KeyHapticConsoleView: View {
 
     // MARK: - 區塊
 
-    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震、新的聲音、新的鍵帽。要先開「允許完全取用」和設定頁的「按鍵震動」。"
+    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震、新的聲音。要先開「允許完全取用」，機械軸不能選「關閉」。"
 
     private var realKeyboardSection: some View {
         DomySection("用真的豆鍵打打看", footer: Self.realKeyboardFooter) {

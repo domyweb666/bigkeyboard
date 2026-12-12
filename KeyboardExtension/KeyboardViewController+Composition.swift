@@ -203,10 +203,12 @@ extension KeyboardViewController {
         refreshBar()
     }
 
-    /// 空白鍵底下的小字：按下去會當一聲還是送字；沒在組字時用鍵位表寫的（注音）
+    /// 空白鍵底下的小字。App 選「先定一聲」：注音鍵面上一直寫「一聲」，
+    /// 按過一次空白（已經定成一聲、再按就送字）也不換成「選字」（2026-12-13 多米：選定一聲，空白鍵就一直是一聲，不要切換）。
+    /// 選「直接選第一個字」：組字中寫「選字」，沒在組字時用鍵位表寫的（注音）
     private func currentSpaceFoot() -> String? {
         guard mode == .bopomofo, let engine else { return nil }
-        if spaceSealsFirstTone {
+        if !spaceSelectsFirstCandidate {
             return "一聲"
         }
         return replacementCandidates.isEmpty && engine.candidates.isEmpty ? nil : "選字"

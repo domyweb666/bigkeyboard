@@ -1,56 +1,6 @@
 import SwiftUI
 
-/// 觸覺實驗室上面兩塊：鍵帽的樣子、按鍵聲。
-/// 2026-12-12 多米：鍵帽立體很醜、要不要描邊開放選擇，鍵盤弄成他可以調整的，他要測試。
-/// 每改一下就通知開著的鍵盤（跟震動同一個通知），在「用真的豆鍵打打看」就看得到、聽得到新的
-struct KeyCapLookSection: View {
-    @AppStorage(KeyDepthSetting.storageKey, store: SpaceKeySetting.defaults)
-    private var raised = false
-    @AppStorage(KeyDepthSetting.edgeHeightKey, store: SpaceKeySetting.defaults)
-    private var edgeHeight = KeyDepthSetting.defaultEdgeHeight
-    @AppStorage(KeyDepthSetting.outlineKey, store: SpaceKeySetting.defaults)
-    private var outlined = false
-    @AppStorage(KeyDepthSetting.outlineWidthKey, store: SpaceKeySetting.defaults)
-    private var outlineWidth = KeyDepthSetting.defaultOutlineWidth
-
-    private static let footer = "立體和描邊可以一起開。兩個都關是原本平的鍵帽。"
-
-    var body: some View {
-        DomySection("鍵帽的樣子", footer: Self.footer) {
-            VeggieToggleRow(icon: "square.stack.3d.up", title: "立體", isOn: $raised)
-            if raised {
-                DomyDivider()
-                TuningSlider(
-                    title: "側邊高度",
-                    value: $edgeHeight,
-                    range: KeyDepthSetting.edgeHeightRange,
-                    step: 0.5,
-                    format: { String(format: "%.1f 點", $0) },
-                    sample: {}
-                )
-            }
-            DomyDivider()
-            VeggieToggleRow(icon: "square.dashed", title: "描邊", isOn: $outlined)
-            if outlined {
-                DomyDivider()
-                TuningSlider(
-                    title: "描邊粗細",
-                    value: $outlineWidth,
-                    range: KeyDepthSetting.outlineWidthRange,
-                    step: 0.25,
-                    format: { String(format: "%.2f 點", $0) },
-                    sample: {}
-                )
-            }
-        }
-        .onChange(of: raised) { KeyHapticTuning.postChanged() }
-        .onChange(of: edgeHeight) { KeyHapticTuning.postChanged() }
-        .onChange(of: outlined) { KeyHapticTuning.postChanged() }
-        .onChange(of: outlineWidth) { KeyHapticTuning.postChanged() }
-    }
-}
-
-/// 觸覺實驗室的「按鍵聲」：選哪套、多大聲，跟設定頁那兩列一樣，改了通知開著的鍵盤
+/// 觸覺實驗室的「按鍵聲」：選哪套、多大聲，改了通知開著的鍵盤（設定頁只選軸，這裡可以震動、聲音分開配）
 struct KeySoundLabSection: View {
     @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
     private var keySound = KeySoundStyle.defaultStyle
@@ -68,7 +18,7 @@ struct KeySoundLabSection: View {
     }
 }
 
-/// 按鍵聲選單＋音量滑桿（設定頁、觸覺實驗室共用）。音量只管聲音包，選「關閉」時不放滑桿
+/// 按鍵聲選單＋音量滑桿（觸覺實驗室用）。音量只管聲音包，選「關閉」時不放滑桿
 struct KeySoundRows: View {
     @Binding var keySound: KeySoundStyle
     @Binding var keySoundVolume: Double

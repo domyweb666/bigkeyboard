@@ -1,48 +1,36 @@
 import Foundation
 
 /// 鍵帽的樣子：立體（鍵帽底下多一條側邊，按下時鍵帽往下走、側邊收起來）、描邊（鍵帽外圈一條細線）。
-/// 兩個可以一起開。預設都關（鍵盤是原本平的樣子），在 App 的觸覺實驗室調。
-/// 2026-12-12 多米：鍵帽立體很醜，要想怎麼改、要不要描邊開放選擇，鍵盤弄成他可以自己調來測試：
-/// 側邊多高、描邊多粗都放成滑桿。
+/// 兩個可以一起開。預設都關（鍵盤是原本平的樣子），在 App 設定頁「鍵帽的樣子」開關。
+/// 2026-12-12 多米：鍵帽立體很醜，要不要描邊開放選擇，先放滑桿讓他自己調來測試（1.3.2 (110)）。
+/// 2026-12-13 多米：搬到設定頁、只留開關，不讓人調數值，數字我們定：
+/// - 側邊 2 點：鍵帽約 42～46 點高，2 點是鍵高的 5% 左右，看得出浮起來又不像一塊磚；
+///   12-09 第一版 4 點多米說醜，110 那版預設 2.5 點，再收半點讓按下去時鍵帽走的距離也短一點，快打不晃眼
+/// - 描邊 1 點：3 倍螢幕是 3 個像素，深色模式、淺色主題都看得到；0.5 點在淺色主題幾乎看不到，2 點像卡通框
 /// 存在 App Group，跟主題一樣鍵盤每次叫出來時讀（App 改了也會通知開著的鍵盤）；讀不到就是平的
 enum KeyDepthSetting {
     static let storageKey = "raisedKeys"
-    static let edgeHeightKey = "keyEdgeHeight"
     static let outlineKey = "keyOutline"
-    static let outlineWidthKey = "keyOutlineWidth"
+    /// 1.3.2 (110) 滑桿存的兩個值。不再讀，清除所有資料時順手刪掉
+    private static let retiredKeys = ["keyEdgeHeight", "keyOutlineWidth"]
 
-    /// 側邊高度（點）。12-09 第一版是 4 點、顏色壓到 78%，多米說醜：預設改成 2.5 點，顏色只壓到 86%
-    static let defaultEdgeHeight = 2.5
-    static let edgeHeightRange: ClosedRange<Double> = 1 ... 6
+    /// 側邊高度（點）
+    static let edgeHeight = 2.0
     /// 描邊粗細（點）
-    static let defaultOutlineWidth = 1.0
-    static let outlineWidthRange: ClosedRange<Double> = 0.5 ... 2
+    static let outlineWidth = 1.0
 
     static var isOn: Bool {
         SpaceKeySetting.defaults?.bool(forKey: storageKey) ?? false
-    }
-
-    static var edgeHeight: Double {
-        clamped(edgeHeightKey, defaultEdgeHeight, edgeHeightRange)
     }
 
     static var isOutlined: Bool {
         SpaceKeySetting.defaults?.bool(forKey: outlineKey) ?? false
     }
 
-    static var outlineWidth: Double {
-        clamped(outlineWidthKey, defaultOutlineWidth, outlineWidthRange)
-    }
-
-    /// 清除所有資料：四個都回預設
+    /// 清除所有資料：兩個開關回到關
     static func clear() {
-        for key in [storageKey, edgeHeightKey, outlineKey, outlineWidthKey] {
+        for key in [storageKey, outlineKey] + retiredKeys {
             SpaceKeySetting.defaults?.removeObject(forKey: key)
         }
-    }
-
-    private static func clamped(_ key: String, _ fallback: Double, _ range: ClosedRange<Double>) -> Double {
-        guard let value = SpaceKeySetting.defaults?.object(forKey: key) as? Double else { return fallback }
-        return min(max(value, range.lowerBound), range.upperBound)
     }
 }

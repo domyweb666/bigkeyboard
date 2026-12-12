@@ -36,6 +36,25 @@ struct KeySoundStats: Codable {
     var silenceHint = false
     var route = ""
     var sampleRate = 0.0
+    /// 2026-12-13 多米：開著按鍵聲，還是一開始很大聲、後面很小聲（12-12 拿掉退回系統聲後第二次沒修好）。
+    /// 播放器裡沒有越播越小的地方，懷疑在系統那一層，先量：這次叫出的按鍵震動開著沒有、
+    /// 前 pressLimit 下按下聲各在準備好後多久播、播放器給的音量、那時手機的媒體音量；
+    /// 還有幾下因為疊在一起被壓小（ducked）
+    var haptics = false
+    var presses: [Press] = []
+    var ducked = 0
+
+    /// 一下按下聲
+    struct Press: Codable {
+        /// 準備好之後幾毫秒
+        var ms: Int
+        /// 播放器給這一聲的音量（dB，含設定頁的按鍵聲音量）
+        var db: Double
+        /// 手機的媒體音量（0～100）
+        var media: Int
+    }
+
+    static let pressLimit = 30
 
     static let storageKey = "keySoundStats"
     private static let keep = 20
@@ -50,6 +69,13 @@ struct KeySoundStats: Codable {
         case .notRunning: notRunning += 1
         case .noSound: noSound += 1
         }
+    }
+
+    /// 記一下按下聲（只記前 pressLimit 下）
+    mutating func note(ms: Double, volume: Float, media: Float) {
+        guard presses.count < Self.pressLimit else { return }
+        let db = volume > 0 ? 20 * log10(Double(volume)) : -99
+        presses.append(Press(ms: Int(ms.rounded()), db: (db * 10).rounded() / 10, media: Int((media * 100).rounded())))
     }
 
     /// 收到音訊被打斷、音訊設定改變的通知
@@ -105,5 +131,8 @@ struct KeySoundStats: Codable {
             + "｜打斷 開始 \(interruptBegan)、結束 \(interruptEnded)｜音訊設定變 \(configChanged)｜重建 \(rebuilt)"
             + "｜別的聲音 \(otherAudio ? "有" : "無")、建議靜音 \(silenceHint ? "是" : "否")"
             + "｜輸出 \(route.isEmpty ? "?" : route) \(Int(sampleRate)) Hz"
+            + "｜震動 \(haptics ? "開" : "關")｜壓小 \(ducked)"
+            + (presses.isEmpty ? "" : "｜前 \(presses.count) 下（毫秒/dB/媒體音量）："
+                + presses.map { "\($0.ms)/\($0.db)/\($0.media)" }.joined(separator: " "))
     }
 }

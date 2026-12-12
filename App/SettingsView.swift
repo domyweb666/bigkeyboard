@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 設定：照《蔬菜家族 App 共用基本元素規格》的標準結構排——
 /// 頂端狀態卡 → 成就（入口 A：深綠卡，接在狀態卡下面）→
-/// 豆鍵自己的「鍵盤」（空白鍵、按鍵震動、觸覺實驗室、按鍵聲＋音量；這兩塊在 KeyboardSettingsSection.swift）
+/// 豆鍵自己的「鍵盤」（空白鍵、鍵帽的樣子、選擇機械軸；這兩塊在 KeyboardSettingsSection.swift）
 /// → 一般 → 資料（DataSettingsSection）→ 購買 → 支援 → 關於 → 版本頁尾。
 /// 值沒填（VeggieConfig 是 nil）的那一列整列隱藏
 struct SettingsView: View {
@@ -10,12 +10,6 @@ struct SettingsView: View {
     @Binding var showAllAchievements: Bool
     @AppStorage(SpaceKeySetting.storageKey, store: SpaceKeySetting.defaults)
     private var spaceSelectsFirstCandidate = false
-    @AppStorage(KeyHapticSetting.storageKey, store: SpaceKeySetting.defaults)
-    private var keyHaptics = false
-    @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
-    private var keySound = KeySoundStyle.defaultStyle
-    @AppStorage(KeySoundVolume.storageKey, store: SpaceKeySetting.defaults)
-    private var keySoundVolume = KeySoundVolume.defaultDecibels
     @AppStorage(Appearance.storageKey) private var appearance = Appearance.system
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -41,10 +35,7 @@ struct SettingsView: View {
                     }
                     KeyboardSettingsSection(
                         keyboardSeen: keyboardSeen,
-                        spaceSelectsFirstCandidate: $spaceSelectsFirstCandidate,
-                        keyHaptics: $keyHaptics,
-                        keySound: $keySound,
-                        keySoundVolume: $keySoundVolume
+                        spaceSelectsFirstCandidate: $spaceSelectsFirstCandidate
                     )
                     generalSection
                     DataSettingsSection(
@@ -84,7 +75,7 @@ struct SettingsView: View {
         .onAppear {
             reloadKeyboardSeen()
             // 刪掉的按鍵聲（系統、嗶聲、木魚……）存著的換成機械鍵盤（saved 會順便寫回去）
-            keySound = KeySoundStyle.saved
+            _ = KeySoundStyle.saved
         }
         .onReceive(NotificationCenter.default.publisher(for: DictionarySync.didChangeLocal)) { _ in
             reloadKeyboardSeenInBackground()

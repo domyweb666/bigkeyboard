@@ -127,6 +127,8 @@ final class KeySoundPlayer {
     private var needsRebuild = false
     /// 上一次按下時輸出端走到第幾格、那是什麼時候（看播放器有沒有卡住用）
     private var lastRender: (sample: AVAudioFramePosition, at: CFTimeInterval)?
+    /// 這一次播放器準備好的時間（量前幾下在準備好後多久播用）
+    private var readyAt: CFTimeInterval?
 
     // 背景（queue）用的
     private let queue = DispatchQueue(label: "org.domyweb.bigkeyboard.keysound", qos: .userInitiated)
@@ -185,6 +187,11 @@ final class KeySoundPlayer {
         prepare(then: done)
     }
 
+    /// 這次叫出時按鍵震動開著沒有，記進按鍵聲紀錄（load 之後叫）
+    func noteHaptics(_ on: Bool) {
+        stats?.haptics = on
+    }
+
     /// 鍵盤收起時停掉，不在背景空轉。下次叫出來 load 會再開
     func stop() {
         stats?.save()
@@ -232,6 +239,15 @@ final class KeySoundPlayer {
         let wanted = Float.random(in: Self.volumeJitter) * gain * (stroke == .up ? Self.releaseGain : 1)
         let now = CACurrentMediaTime()
         voice.volume = allowedVolume(for: list[index], wanted: wanted, replacing: nextVoice, at: now)
+        if stroke == .down, stats != nil {
+            if voice.volume < wanted {
+                stats?.ducked += 1
+            }
+            if let readyAt, (stats?.presses.count ?? 0) < KeySoundStats.pressLimit {
+                let media = AVAudioSession.sharedInstance().outputVolume
+                stats?.note(ms: (now - readyAt) * 1000, volume: voice.volume, media: media)
+            }
+        }
         sounding[nextVoice] = Sounding(start: now, volume: voice.volume, tail: list[index].tail)
         nextVoice = (nextVoice + 1) % voices.count
         // 輪到的播放器如果還在響好幾下之前的那一聲，直接蓋掉，新的這一聲不排隊
@@ -329,6 +345,7 @@ final class KeySoundPlayer {
             DispatchQueue.main.async {
                 if turn == self.turn {
                     self.playable = ready
+                    self.readyAt = ready == nil ? nil : CACurrentMediaTime()
                     self.preparing = false
                     self.stats?.apply(state)
                     if ready != nil {

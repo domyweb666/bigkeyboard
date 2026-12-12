@@ -32,7 +32,10 @@ struct KeyHapticPresetGroup: Identifiable {
 
     static let groups = [
         KeyHapticPresetGroup(title: recommendedTitle, presets: recommended),
-        KeyHapticPresetGroup(title: "機械軸", presets: switches),
+        KeyHapticPresetGroup(
+            title: "機械軸",
+            presets: MechSwitch.allCases.map { KeyHapticPreset(name: $0.title, detail: $0.detail, tuning: $0.tuning) }
+        ),
         KeyHapticPresetGroup(
             title: soundTitle,
             presets: KeySoundStyle.allCases.compactMap { KeyHapticPreset.matched(for: $0) }
@@ -92,99 +95,6 @@ struct KeyHapticPresetGroup: Identifiable {
             repeatIntensity: repeatIntensity
         )
     }
-
-    // MARK: - 機械軸
-
-    /// 照機械軸按下去的順序做（2026-12-10 多米：要照道理模仿機械軸）：
-    /// 按下 → 段落軸先過凸點、有聲軸先「喀」→ 觸底；放開 → 回程可能再過一下 → 彈回頂。
-    /// - 線性軸（紅、黑、奶油）沒有前面那一下，差在觸底、回頂的輕重和悶脆
-    /// - 段落軸（茶、紫）觸底前一個悶的凸點，紫軸更明顯、更早
-    /// - 有聲軸（青、翡翠）觸底前一聲脆的喀；翡翠軸是點擊條，放開也喀得很清楚
-    private static let switches = [
-        KeyHapticPreset(
-            name: "紅軸",
-            detail: "輕線性：沒有段落，觸底一下、回頂一下",
-            tuning: mechanical(bottom: (0.7, 0.55), top: (0.25, 0.6))
-        ),
-        KeyHapticPreset(
-            name: "黑軸",
-            detail: "重線性：觸底輕一點、回頂比紅軸用力",
-            tuning: mechanical(bottom: (0.6, 0.5), top: (0.35, 0.6))
-        ),
-        KeyHapticPreset(
-            name: "奶油軸",
-            detail: "全 POM 線性：悶、滑，帶一點餘震",
-            tuning: mechanical(bottom: (0.7, 0.3), bottomTailMs: 10, top: (0.2, 0.35))
-        ),
-        KeyHapticPreset(
-            name: "茶軸",
-            detail: "輕段落：觸底前先過一個小凸點",
-            tuning: mechanical(
-                pre: .init(kind: .bump, intensity: 0.35, sharpness: 0.15, gapMs: 18),
-                bottom: (0.65, 0.5),
-                releasePre: .init(kind: .bump, intensity: 0.2, sharpness: 0.15, gapMs: 15),
-                top: (0.25, 0.6)
-            )
-        ),
-        KeyHapticPreset(
-            name: "紫軸",
-            detail: "強段落：凸點更明顯、更早",
-            tuning: mechanical(
-                pre: .init(kind: .bump, intensity: 0.5, sharpness: 0.2, gapMs: 22),
-                bottom: (0.6, 0.45),
-                releasePre: .init(kind: .bump, intensity: 0.3, sharpness: 0.2, gapMs: 18),
-                top: (0.25, 0.55)
-            )
-        ),
-        KeyHapticPreset(
-            name: "青軸",
-            detail: "有聲：觸底前一聲喀，回程小小一聲",
-            tuning: mechanical(
-                pre: .init(kind: .click, intensity: 0.6, sharpness: 1, gapMs: 15),
-                bottom: (0.6, 0.5),
-                releasePre: .init(kind: .click, intensity: 0.3, sharpness: 1, gapMs: 12),
-                top: (0.25, 0.6)
-            )
-        ),
-        KeyHapticPreset(
-            name: "翡翠軸",
-            detail: "點擊條：按下、放開都是清楚的喀",
-            tuning: mechanical(
-                pre: .init(kind: .click, intensity: 0.75, sharpness: 1, gapMs: 15),
-                bottom: (0.55, 0.5),
-                releasePre: .init(kind: .click, intensity: 0.6, sharpness: 1, gapMs: 12),
-                top: (0.2, 0.6)
-            )
-        ),
-    ]
-
-    /// 一種機械軸。bottom、top 是（力道, 銳利度）：觸底是字鍵那一下、回頂是放開那一下（不帶尾巴）。
-    /// 大鍵比字鍵重 0.1、悶 0.1，帶 15 毫秒尾巴（大鍵底下衛星軸的嗡）；
-    /// 連刪是字鍵力道的六成（取到 0.05）
-    private static func mechanical(
-        pre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
-        bottom: (intensity: Double, sharpness: Double),
-        bottomTailMs: Double = 0,
-        releasePre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
-        top: (intensity: Double, sharpness: Double)
-    ) -> KeyHapticTuning {
-        KeyHapticTuning(
-            engine: .fine,
-            style: .light,
-            pre: pre,
-            letter: .init(intensity: bottom.intensity, sharpness: bottom.sharpness, tailMs: bottomTailMs),
-            big: .init(intensity: snap(bottom.intensity + 0.1), sharpness: snap(bottom.sharpness - 0.1), tailMs: 15),
-            releasePre: releasePre,
-            release: .init(intensity: top.intensity, sharpness: top.sharpness, tailMs: 0),
-            repeatIntensity: snap(bottom.intensity * 0.6)
-        )
-    }
-
-    /// 對齊滑桿一格 0.05、夾在 0～1
-    private static func snap(_ value: Double) -> Double {
-        min(max((value / KeyHapticTuning.step).rounded() * KeyHapticTuning.step, 0), 1)
-    }
-
 }
 
 // MARK: - 配按鍵聲
@@ -217,9 +127,6 @@ extension KeyHapticPreset {
             pre: click(0.2, gapMs: 7),
             letter: tap(0.6, 0.65, 0), big: tap(0.65, 0.55, 0), release: tap(0.2, 0.6, 5), repeatIntensity: 0.35
         )),
-        .firstclick: ("偏脆，大鍵厚一點，放開輕一下", sound(
-            letter: tap(0.55, 0.6, 0), big: tap(0.6, 0.4, 10), release: tap(0.2, 0.55, 10), repeatIntensity: 0.35
-        )),
         .mad: ("輕、乾，一下一下很俐落", sound(
             letter: tap(0.5, 0.5, 0), big: tap(0.55, 0.5, 0), release: tap(0.15, 0.55, 0), repeatIntensity: 0.3
         )),
@@ -247,7 +154,7 @@ extension KeyHapticPreset {
         letter: KeyHapticTuning.Tap,
         big: KeyHapticTuning.Tap,
         releasePre: KeyHapticTuning.Pre = KeyHapticTuning.Pre(),
-        release: KeyHapticTuning.Tap = KeyHapticTuning.standard.release,
+        release: KeyHapticTuning.Tap = KeyHapticTuning.Tap(intensity: 0, sharpness: 0.9, tailMs: 0),
         repeatIntensity: Double
     ) -> KeyHapticTuning {
         KeyHapticTuning(
