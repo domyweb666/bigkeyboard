@@ -17,6 +17,9 @@
 - 71bc98f 觸覺實驗室方向 C 五題＋我的軸（最多 10 把）＋進階細調收進 ⋯（BN，段尾有代決）
 - 0955a12 審查：離開實驗室把 App 震動換回存著的
 
+## 📦 打包
+- 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。下一個 build 114
+
 ## ⏭️ 下一步
 - 多米說打包才打：`gh workflow run testflight.yml --ref feat-20261212-doujian-revamp`（會上傳 TestFlight；下一個 build 號看 run_number，上一個是 110）。GitHub arm64 機器排不到就照記憶改 macos-15-intel
 - 拿到 BK15 紀錄：看前 30 下 dB 是否一樣、媒體音量有沒有變、震動開關的影響
