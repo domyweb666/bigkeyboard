@@ -61,8 +61,10 @@ struct KeyLabView: View {
             player.warmUp()
             loadSounds()
         }
-        // 離開這頁就關引擎、關聲音，不空轉（選擇機械軸、進階細調要震時會自己再開）
+        // 離開這頁就關引擎、關聲音，不空轉（選擇機械軸、進階細調要震時會自己再開）。
+        // 共用的播放器換回存著的震動：按過 A、B 留下的是沒存的試震，直接切到主題頁 3D 鍵盤會照它震
         .onDisappear {
+            player.apply(.saved)
             player.stop()
             sounds.stop()
         }
