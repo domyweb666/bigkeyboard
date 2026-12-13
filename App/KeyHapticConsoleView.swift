@@ -1,14 +1,17 @@
 import SwiftUI
-import UIKit
 
 extension KeyHapticPlayer {
     /// App 裡共用的一個（震動操控台的試打區、主題頁的 3D 鍵盤），照 App Group 存的參數震
     static let app = KeyHapticPlayer(tuning: .saved, recordsStats: false)
 }
 
-/// 震動操控台（設定頁「按鍵震動」打開後多一列，點進來）。
+/// 進階細調（觸覺實驗室右上 ⋯、配好了那頁的「再細調」點進來）。原本叫震動操控台，後來是觸覺實驗室的主畫面。
 /// 2026-12-10 多米：打字體感不好，很大一部分是震動沒調好，要能自己調參數找手感。
-/// 最上面是試打區（不用切去別的 App）；底下挑起點、選震法、一條一條拉。
+/// 2026-12-12 多米：鍵盤弄成他可以調整的，他要測試，設置觸覺實驗室：一直看得到，多了鍵帽的樣子、按鍵聲。
+/// 2026-12-13：入口搬到「選擇機械軸」那一頁最下面，鍵帽的樣子搬到設定頁。在這裡改過就不是任何一軸，選擇機械軸顯示「自訂」。
+/// 2026-12-13 觸覺實驗室改成二選一配一把軸（KeyLabView），這一頁原封收進來給多米測手感；
+/// 「複製這組參數」「回到預設」收進右上 ⋯。
+/// 最上面是試打區（不用切去別的 App）；底下按鍵聲，再來挑起點、選震法、一條一條拉。
 /// 每拉一下就存進 App Group、通知鍵盤：切到豆鍵在「用真的豆鍵打打看」打字，就是新的震法
 struct KeyHapticConsoleView: View {
     @State private var tuning = KeyHapticTuning.saved
@@ -17,7 +20,7 @@ struct KeyHapticConsoleView: View {
     /// 上一次試震的時間（同一刻只震第一下）
     @State private var lastSample = Date.distantPast
 
-    /// 換起點、回到原本的會一次改好幾條：每條滑桿、震法的 onChange 都會叫 sample，這段時間內的只震第一下
+    /// 換起點、回到預設會一次改好幾條：每條滑桿、震法的 onChange 都會叫 sample，這段時間內的只震第一下
     private static let sampleGap: TimeInterval = 0.03
 
     private var player: KeyHapticPlayer {
@@ -32,13 +35,13 @@ struct KeyHapticConsoleView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Gap.s6) {
                     realKeyboardSection
+                    KeySoundLabSection()
                     KeyHapticFeelPicker(tuning: $tuning) {
                         sample(.press(big: false))
                     }
                     engineSection
                     strokeSections
                     repeatSection
-                    actionSection
                     KeyHapticExplainer()
                 }
                 .padding(.horizontal, Metric.screenMargin)
@@ -48,8 +51,21 @@ struct KeyHapticConsoleView: View {
         }
         .background(Brand.theme.canvas)
         .tabBarClearance()
-        .navigationTitle("震動操控台")
+        .navigationTitle("進階細調")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    KeyLabMenuActions(copied: $copied, resetTitle: "震動回到預設") {
+                        tuning = .standard
+                        sample(.press(big: false))
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .accessibilityLabel("更多")
+                }
+            }
+        }
         .onAppear {
             player.apply(tuning)
             player.warmUp()
@@ -61,6 +77,7 @@ struct KeyHapticConsoleView: View {
         .onChange(of: tuning) {
             tuning.save()
             player.apply(tuning)
+            copied = false
         }
     }
 
@@ -76,7 +93,7 @@ struct KeyHapticConsoleView: View {
 
     // MARK: - 區塊
 
-    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震。要先開「允許完全取用」。"
+    private static let realKeyboardFooter = "切到豆鍵打字：這頁改了什麼，鍵盤馬上照新的震、新的聲音。要先開「允許完全取用」，機械軸不能選「關閉」。"
 
     private var realKeyboardSection: some View {
         DomySection("用真的豆鍵打打看", footer: Self.realKeyboardFooter) {
@@ -117,8 +134,8 @@ struct KeyHapticConsoleView: View {
 
     private var engineFooter: String {
         switch tuning.engine {
-        case .fine: "細調用 Core Haptics：力道、銳利度、尾巴都能調，觸底、回頂之前還能多一下凸點或喀。"
-        case .system: "系統輕點是 iPhone 內建的五種輕點，只能調樣式和力道。改版前一直是「輕」。"
+        case .fine: "細調用 Core Haptics：手指一碰就震，力道、銳利度、尾巴都能調，觸底、回頂之前還能多一下凸點或喀。預設就是細調。"
+        case .system: "系統輕點是 iPhone 內建的五種輕點，只能調樣式和力道，按下去會慢一點點。12-12 之前的預設是「輕」。"
         }
     }
 
@@ -165,24 +182,6 @@ struct KeyHapticConsoleView: View {
     private var repeatSection: some View {
         DomySection("按住刪除連刪，每刪一下") {
             TuningSlider(title: "力道", value: $tuning.repeatIntensity, sample: { sample(.repeatTick) })
-        }
-    }
-
-    private var actionSection: some View {
-        VStack(spacing: Gap.s3) {
-            Button(copied ? "已複製" : "複製這組參數") {
-                UIPasteboard.general.string = tuning.summary
-                copied = true
-            }
-            .buttonStyle(DomyButtonStyle())
-            Button("回到原本的震法") {
-                tuning = .standard
-                sample(.press(big: false))
-            }
-            .buttonStyle(DomyButtonStyle(kind: .secondary))
-        }
-        .onChange(of: tuning) {
-            copied = false
         }
     }
 }

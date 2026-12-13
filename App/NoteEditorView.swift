@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// 編輯（或新增）剪貼簿的一筆：改字、勾標籤、固定、刪除。按「儲存」才寫進去
+/// 編輯（或新增）剪貼簿的一筆：改字、勾標籤、固定、刪除。按「儲存」才寫進去。
+/// 標籤最後一顆是「＋」，在這頁就能新增標籤（2026-12-13 多米）：新標籤馬上加進標籤清單，並幫這筆勾上
 struct NoteEditorView: View {
     let entry: ClipboardHistory.Entry
     let isNew: Bool
-    let allTags: [String]
     /// 把改動交給剪貼簿頁寫檔
     let apply: ((inout ClipboardHistory.File) -> Void) -> Void
 
@@ -14,6 +14,10 @@ struct NoteEditorView: View {
     @State private var tags: [String]
     @State private var pinned: Bool
     @State private var confirmingDelete = false
+    /// 標籤清單（在這頁按「＋」新增的也接在後面）
+    @State private var allTags: [String]
+    @State private var addingTag = false
+    @State private var newTag = ""
 
     init(
         entry: ClipboardHistory.Entry,
@@ -23,8 +27,8 @@ struct NoteEditorView: View {
     ) {
         self.entry = entry
         self.isNew = isNew
-        self.allTags = allTags
         self.apply = apply
+        _allTags = State(initialValue: allTags)
         _text = State(initialValue: entry.text)
         _tags = State(initialValue: entry.tags)
         _pinned = State(initialValue: entry.pinned)
@@ -48,6 +52,13 @@ struct NoteEditorView: View {
                         }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
+                }
+                .alert("新增標籤", isPresented: $addingTag) {
+                    TextField("例如：文章素材", text: $newTag)
+                    Button("取消", role: .cancel) {
+                        newTag = ""
+                    }
+                    Button("加入", action: addTag)
                 }
                 .confirmationDialog("刪除這筆？", isPresented: $confirmingDelete, titleVisibility: .visible) {
                     Button("刪除", role: .destructive) {
@@ -117,17 +128,52 @@ struct NoteEditorView: View {
                 .padding(.horizontal, Gap.s1)
                 .accessibilityAddTraits(.isHeader)
             if allTags.isEmpty {
-                Text("還沒有標籤。回到剪貼簿頁，按右上角的標籤圖示新增。")
+                Text("還沒有標籤。按＋新增一個。")
                     .font(Typo.subheadline.font)
                     .foregroundStyle(Ink.textSecondary)
                     .padding(.horizontal, Gap.s1)
-            } else {
-                FlowLayout(spacing: Gap.s2) {
-                    ForEach(allTags, id: \.self) { tag in
-                        tagChip(tag)
-                    }
-                }
             }
+            FlowLayout(spacing: Gap.s2) {
+                ForEach(allTags, id: \.self) { tag in
+                    tagChip(tag)
+                }
+                addTagButton
+            }
+        }
+    }
+
+    /// 標籤最後一顆：圓的「＋」，按了跳出輸入框
+    private var addTagButton: some View {
+        Button {
+            addingTag = true
+        } label: {
+            Image(systemName: "plus")
+                .font(Typo.subheadline.font.weight(.semibold))
+                .foregroundStyle(Brand.theme.strong)
+                .frame(width: Metric.touch - Gap.s1, height: Metric.touch - Gap.s1)
+                .background(Ink.surface, in: Circle())
+                .overlay {
+                    Circle()
+                        .stroke(Ink.fieldBorder, lineWidth: Metric.hairline)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("新增標籤")
+    }
+
+    /// 新標籤：馬上寫進標籤清單（跟剪貼簿頁的標籤管理一樣），這筆先勾上，按「儲存」才跟著這筆存。
+    /// 已經有同名的就直接勾那一顆
+    private func addTag() {
+        let name = newTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        newTag = ""
+        guard !name.isEmpty else { return }
+        if !allTags.contains(name) {
+            apply { $0.addTag(name) }
+            allTags.append(name)
+        }
+        if !tags.contains(name) {
+            tags.append(name)
         }
     }
 

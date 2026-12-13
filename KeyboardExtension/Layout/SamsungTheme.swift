@@ -83,16 +83,23 @@ enum SamsungTheme {
     static let keySinkSeconds: TimeInterval = 0.04
     static let keyRiseSeconds: TimeInterval = 0.1
 
-    // 立體鍵帽（App 設定頁「鍵帽立體感」；手感參數，真機調）
+    // 鍵帽的樣子（App 觸覺實驗室調：立體、側邊多高、描邊、描邊多粗）
 
-    /// 開著沒有。鍵盤每次叫出來時重讀（KeyboardViewController.applyTheme）
+    /// 開著沒有。鍵盤每次叫出來、App 通知改了時重讀（KeyboardViewController.applyTheme）
     static var raisedKeys = KeyDepthSetting.isOn
     /// 鍵帽底下露出的側邊高度。鍵帽矮這麼多，整顆鍵（鍵帽＋側邊）佔的位置跟平的一樣
-    static let keyEdgeHeight: CGFloat = 4
-    /// 按到底鍵帽往下走多少，側邊剩 keyEdgeHeight − keyTravel
-    static let keyTravel: CGFloat = 3
-    /// 側邊的顏色：鍵色的亮度乘這個
-    static let keyEdgeBrightness: CGFloat = 0.78
+    static var keyEdgeHeight = CGFloat(KeyDepthSetting.edgeHeight)
+    /// 按到底鍵帽往下走多少：側邊的四分之三，剩下一點點側邊
+    static var keyTravel: CGFloat {
+        keyEdgeHeight * 0.75
+    }
+
+    /// 側邊的顏色：鍵色的亮度乘這個。12-09 第一版 0.78 太黑太重，多米說醜，淡一點
+    static let keyEdgeBrightness: CGFloat = 0.86
+    /// 描邊粗細，0 是不描
+    static var keyOutlineWidth: CGFloat = KeyDepthSetting.isOutlined ? CGFloat(KeyDepthSetting.outlineWidth) : 0
+    /// 描邊的顏色：鍵上的字色調淡，深淺色模式、各款主題都跟著字色走
+    static let keyOutlineAlpha: CGFloat = 0.28
 
     // 按住空白鍵拖游標（手感參數，真機調）
 

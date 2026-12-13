@@ -5,7 +5,7 @@ import SwiftUI
 struct KeyboardStatusCard: View {
     /// 警示卡說明：要開完全取用才有作用的東西
     private static let needsFullAccess = "下面這些要開「允許完全取用」才有作用："
-        + "空白鍵、按鍵震動、鍵帽立體感、按鍵聲、主題、剪貼簿、自動學詞。"
+        + "空白鍵、鍵帽的樣子、機械軸（震動和按鍵聲）、主題、剪貼簿、自動學詞。"
 
     /// 鍵盤最後一次用到字典的時間；nil＝還沒收到鍵盤的資料（多半是沒開完全取用）
     let seen: Date?
@@ -62,7 +62,9 @@ struct KeyboardStatusCard: View {
     }
 }
 
-/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡＋按鍵震動、鍵帽立體感、按鍵聲（選聲音包時多一條音量）。
+/// 設定頁「鍵盤」區（豆鍵自己的）：空白鍵兩張選項卡、鍵帽的樣子（立體、描邊兩個開關）、選擇機械軸（震動＋按鍵聲綁在一起，
+/// 觸覺實驗室在那一頁最下面）。
+/// 2026-12-13 多米：按鍵震動、觸覺實驗室、按鍵聲合成「選擇機械軸」；鍵帽的樣子從觸覺實驗室搬來，放在它上面，只留開關。
 /// 還沒收到鍵盤資料時淡掉，區標題旁掛「開完全取用才有作用」，但照樣可以改
 struct KeyboardSettingsSection: View {
     /// 還沒收到鍵盤資料時，要開完全取用才有作用的設定淡掉到多少（仍然可以按：偵測可能不準）
@@ -71,10 +73,19 @@ struct KeyboardSettingsSection: View {
     /// 鍵盤最後一次用到字典的時間；nil＝還沒收到鍵盤的資料
     let keyboardSeen: Date?
     @Binding var spaceSelectsFirstCandidate: Bool
-    @Binding var keyHaptics: Bool
-    @Binding var raisedKeys: Bool
-    @Binding var keySound: KeySoundStyle
-    @Binding var keySoundVolume: Double
+    @AppStorage(KeyDepthSetting.storageKey, store: SpaceKeySetting.defaults)
+    private var raised = false
+    @AppStorage(KeyDepthSetting.outlineKey, store: SpaceKeySetting.defaults)
+    private var outlined = false
+    // 下面四個只用來在選了軸、在觸覺實驗室改了、我的軸改名之後重畫「選擇機械軸」那一列的值
+    @AppStorage(KeyHapticSetting.storageKey, store: SpaceKeySetting.defaults)
+    private var hapticsOn = true
+    @AppStorage(KeySoundStyle.storageKey, store: SpaceKeySetting.defaults)
+    private var keySound = KeySoundStyle.defaultStyle
+    @AppStorage(KeyHapticTuning.storageKey, store: SpaceKeySetting.defaults)
+    private var tuningData: Data?
+    @AppStorage(KeyHapticSavedFeel.storageKey, store: SpaceKeySetting.defaults)
+    private var savedFeelsData: Data?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Gap.s2) {
@@ -95,61 +106,41 @@ struct KeyboardSettingsSection: View {
                 .accessibilityAddTraits(.isHeader)
             spaceOptions
                 .opacity(dim)
+            Text("鍵帽的樣子")
+                .font(Typo.subheadline.font.weight(.semibold))
+                .foregroundStyle(Ink.textPrimary)
+                .padding(.leading, Gap.s4)
+                .padding(.top, Gap.s3)
+                .accessibilityAddTraits(.isHeader)
+            DomySection(footer: Self.keyCapFooter) {
+                VeggieToggleRow(icon: "square.stack.3d.up", title: "立體", isOn: $raised)
+                DomyDivider()
+                VeggieToggleRow(icon: "square.dashed", title: "描邊", isOn: $outlined)
+            }
+            .opacity(dim)
+            // 鍵盤開著也馬上換樣子
+            .onChange(of: raised) { KeyHapticTuning.postChanged() }
+            .onChange(of: outlined) { KeyHapticTuning.postChanged() }
             DomySection {
-                VeggieToggleRow(icon: "iphone.radiowaves.left.and.right", title: "按鍵震動", isOn: $keyHaptics)
-                    .opacity(dim)
-                    // 鍵盤開著也馬上照新的開關
-                    .onChange(of: keyHaptics) {
-                        KeyHapticTuning.postChanged()
-                    }
-                if keyHaptics {
-                    DomyDivider()
-                    NavigationLink {
-                        KeyHapticConsoleView()
-                    } label: {
-                        VeggieRow(icon: "slider.horizontal.3", title: "震動操控台", accessory: .push)
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(dim)
+                NavigationLink {
+                    MechSwitchView()
+                } label: {
+                    VeggieRow(icon: "keyboard", title: "選擇機械軸", value: mechChoice.title, accessory: .push)
                 }
-                DomyDivider()
-                VeggieToggleRow(icon: "square.stack.3d.up", title: "鍵帽立體感", isOn: $raisedKeys)
-                    .opacity(dim)
-                DomyDivider()
-                soundRows
+                .buttonStyle(.plain)
+                .opacity(dim)
             }
             .padding(.top, Gap.s1)
         }
     }
 
-    /// 按鍵聲選單＋音量滑桿。音量只管聲音包；系統的按鍵聲豆鍵調不動，選那幾種時不放滑桿
-    @ViewBuilder private var soundRows: some View {
-        Menu {
-            Picker("按鍵聲", selection: $keySound) {
-                ForEach(KeySoundPreview.available) { option in
-                    Text(option.title).tag(option)
-                }
-            }
-        } label: {
-            VeggieRow(icon: "speaker.wave.2", title: "按鍵聲", value: keySound.title, accessory: .push)
-        }
-        .buttonStyle(.plain)
-        .opacity(dim)
-        // 選了就先播給人聽，不用切去別的 App 打字才知道是什麼聲音
-        .onChange(of: keySound) { _, style in
-            KeySoundPreview.play(style)
-            // 成就「試音」：聽過幾種
-            Achievements.recordSound(style)
-            // 震動操控台「選按鍵聲時，震動跟著換」開著：震動換成這套聲音配好的手感
-            if let tuning = KeyHapticFollowsSound.follow(style) {
-                KeyHapticPlayer.app.apply(tuning)
-            }
-        }
-        if keySound.pack != nil {
-            DomyDivider()
-            KeySoundVolumeRow(volume: $keySoundVolume, style: keySound)
-                .opacity(dim)
-        }
+    private static let keyCapFooter = "立體和描邊可以一起開。兩個都關是原本平的鍵帽。"
+
+    /// 現在選的是哪一軸，選了我的軸寫它的名字（四個 AppStorage 任一個改了就重算）
+    private var mechChoice: MechSwitch.Choice {
+        _ = tuningData
+        _ = savedFeelsData
+        return MechSwitch.choice(haptics: hapticsOn, tuning: .saved, sound: keySound)
     }
 
     /// 還沒收到鍵盤資料時淡掉

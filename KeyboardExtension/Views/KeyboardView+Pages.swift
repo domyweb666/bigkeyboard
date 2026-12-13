@@ -24,7 +24,8 @@ extension KeyboardView {
             pagesTheme = SamsungTheme.theme
         }
         // 鍵帽立體感開、關建出來的鍵不一樣：各算各的，換了設定就建新的
-        let signature = Self.signature(of: rows) + (SamsungTheme.raisedKeys ? "\u{1C}raised" : "")
+        let look = SamsungTheme.raisedKeys ? "\u{1C}raised\(SamsungTheme.keyEdgeHeight)" : ""
+        let signature = Self.signature(of: rows) + look + "\u{1C}outline\(SamsungTheme.keyOutlineWidth)"
         if let i = pages.firstIndex(where: { $0.signature == signature }) {
             let page = pages.remove(at: i)
             pages.append(page)

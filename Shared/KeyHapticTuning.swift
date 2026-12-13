@@ -1,14 +1,14 @@
 import Foundation
 
 /// 按鍵震動怎麼震（2026-12-10 多米：打字體感不好，很大一部分是震動沒調好，要能在 App 裡調參數找手感）。
-/// 在 App 設定頁「震動操控台」調，存在 App Group（鍵盤要開完全取用才讀得到；讀不到就用 standard）。
+/// 在 App 設定頁「觸覺實驗室」調，存在 App Group（鍵盤要開完全取用才讀得到；讀不到就用 standard）。
 /// 鍵盤每次叫出來讀一次；App 改了會發一個跨行程的通知（changedNotification），鍵盤開著也馬上換。
 ///
 /// 兩種震法：
 /// - 細調（Core Haptics）：力道、銳利度、尾巴都能調。銳利度低是悶悶的「咚」，高是乾脆的「喀」。
 /// - 系統輕點（UIImpactFeedbackGenerator）：只能選五種樣式加力道，就是 2026-11-16 起鍵盤一直用的那種。
 ///
-/// 預設（standard）跟改版前完全一樣（系統輕點・輕、力道 0.7），不調就不會變
+/// 預設（standard）2026-12-12 起是細調、力道拉滿、偏脆；之前的預設留在 legacy
 struct KeyHapticTuning: Codable, Equatable {
     enum Engine: String, Codable, CaseIterable, Identifiable {
         case fine
@@ -145,8 +145,14 @@ struct KeyHapticTuning: Codable, Equatable {
     /// 跨行程通知的名字（Darwin 通知，不帶資料；收到的人自己去 App Group 讀）
     static let changedNotification = "org.domyweb.bigkeyboard.keyHapticTuningChanged"
 
-    /// 改版前的震法
-    static let standard = KeyHapticTuning()
+    /// 預設的震法：預設那一軸（黑軸）的震動。
+    /// 2026-12-12 多米：震動感不強烈、按下沒有即時的感覺，要即時、強一點，改成細調、力道拉滿、偏脆；
+    /// 2026-12-13 改成選機械軸，預設跟著預設那一軸，按鍵聲才配得起來（MechSwitch）
+    static var standard: KeyHapticTuning {
+        MechSwitch.standard.tuning
+    }
+    /// 12-12 之前的預設（系統輕點・輕、力道 0.7）。存的跟它一樣的人（沒調過、按過「回到原本的震法」）換成新的預設
+    static let legacy = KeyHapticTuning()
 
     static let range: ClosedRange<Double> = 0 ... 1
     static let step = 0.05
@@ -155,10 +161,11 @@ struct KeyHapticTuning: Codable, Equatable {
     static let gapRange: ClosedRange<Double> = 0 ... 40
     static let gapStep = 1.0
 
-    /// App Group 裡存的；沒存過、讀不到、格式不對都是 standard
+    /// App Group 裡存的；沒存過、讀不到、格式不對、跟舊的預設一樣都是 standard
     static var saved: KeyHapticTuning {
         guard let data = SpaceKeySetting.defaults?.data(forKey: storageKey),
-              let tuning = try? JSONDecoder().decode(KeyHapticTuning.self, from: data)
+              let tuning = try? JSONDecoder().decode(KeyHapticTuning.self, from: data),
+              tuning != legacy
         else { return standard }
         return tuning
     }

@@ -12,10 +12,6 @@ struct Keyboard3DSlot {
     var isBigKey: Bool {
         key.zone == "x" || width > 2
     }
-
-    var isDelete: Bool {
-        key.icon == "delete.left"
-    }
 }
 
 /// 3D 鍵盤預覽的零件：鍵位、鍵帽形狀、鍵面字的貼圖。尺寸照原型（鍵高 1.1、鍵距 0.12、排距 1.22）

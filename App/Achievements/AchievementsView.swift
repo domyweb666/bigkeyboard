@@ -63,18 +63,15 @@ struct AchievementsView: View {
         }
     }
 
-    /// 最下面有沒有說明卡：完全取用沒開，或開了還沒回答要不要數
+    /// 最下面有沒有說明卡：完全取用沒開。
+    /// 開了就直接數（12-12 多米：「開始數」設成預設），不再先問；不想數用最下面的開關關掉
     private var hasGate: Bool {
-        !snapshot.hidden.isEmpty && (!snapshot.fullAccess || snapshot.counting == nil)
+        !snapshot.hidden.isEmpty && !snapshot.fullAccess
     }
 
     @ViewBuilder private var gate: some View {
         if hasGate {
-            if snapshot.fullAccess {
-                AchievementCountingGate(hidden: snapshot.hidden)
-            } else {
-                AchievementFullAccessGate(hidden: snapshot.hidden)
-            }
+            AchievementFullAccessGate(hidden: snapshot.hidden)
         }
     }
 

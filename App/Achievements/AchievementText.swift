@@ -15,11 +15,6 @@ enum AchievementText {
     static let close = "關閉"
     static let hintGot = "拖著轉轉看，光會跟著走"
     static let hintLocked = "還沒拿到，也可以拿起來轉"
-    static let askTitle = "要讓豆鍵幫你數嗎？"
-    static let askBody = "按了「開始數」，鍵盤會記下次數：打了幾個字、選了幾次字、哪些小功能用過幾次。"
-        + "打了什麼字不記，數字留在這支手機上，不會傳出去。想停的時候，這一頁最下面可以關。"
-    static let start = "開始數"
-    static let notNow = "先不要"
     static let countingToggle = "數打字次數"
     static let countingNote = "數到的次數都存在這支手機上。豆鍵數的是次數，打了什麼字不記。"
     static let bannerOneHint = "點一下拿起來看"
@@ -136,7 +131,7 @@ enum AchievementText {
         "Z05": ("釘起來", "固定了 1 筆剪貼簿。"),
         "Z06": ("留一手", "匯出過一次字典備份。"),
         "G01": ("試衣間", "8 款主題都點開看過。"),
-        "G02": ("試音", "試聽了 5 種按鍵聲。"),
+        "G02": ("試音", "試了 5 種機械軸的聲音。"),
         "G03": ("說明書", "把使用說明看到最下面。"),
         "G04": ("滿月", "第一次打開豆鍵，到今天滿 30 天。"),
         "G05": ("週年", "第一次打開豆鍵，到今天滿一年。"),
