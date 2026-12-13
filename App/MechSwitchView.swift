@@ -143,6 +143,9 @@ struct MechSwitchView: View {
                     }
                     .contextMenu {
                         Button("細調", systemImage: "slider.horizontal.3") {
+                            // 細調那頁一進來會讀鍵盤現在用的參數（從全部參數回來才接得上），
+                            // 不先換成這一把，畫面上會是原本選的那一軸、還被當成改過，按「存回」就把那一軸蓋進這把
+                            feel.apply()
                             tuning = feel
                         }
                         Button("重新命名", systemImage: "pencil") {
