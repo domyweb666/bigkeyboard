@@ -13,30 +13,6 @@ struct KeyTuneStart: Equatable {
     /// 存成新的一把時用這個名字（觸覺實驗室剛配好、取了名字的）；nil 就用「我的軸 N」
     var newName: String?
 
-    init(
-        name: String,
-        tuning: KeyHapticTuning,
-        sound: KeySoundStyle,
-        mineID: UUID? = nil,
-        mech: MechSwitch? = nil,
-        newName: String? = nil
-    ) {
-        self.name = name
-        self.tuning = tuning
-        self.sound = sound
-        self.mineID = mineID
-        self.mech = mech
-        self.newName = newName
-    }
-
-    init(_ mech: MechSwitch) {
-        self.init(name: mech.title, tuning: mech.tuning, sound: mech.sound, mech: mech)
-    }
-
-    init(_ feel: KeyHapticSavedFeel) {
-        self.init(name: feel.name, tuning: feel.tuning, sound: feel.keySound, mineID: feel.id)
-    }
-
     /// 鍵盤現在用的那一組（觸覺實驗室右上 ⋯ 進來時）
     static var current: KeyTuneStart {
         switch MechSwitch.current {
@@ -48,5 +24,16 @@ struct KeyTuneStart: Equatable {
 
     var stem: MechSwitchStem {
         mech.map(MechSwitchStem.init) ?? .mine
+    }
+}
+
+/// 寫在 extension 裡，自動產生的逐欄 init 才不會不見
+extension KeyTuneStart {
+    init(_ mech: MechSwitch) {
+        self.init(name: mech.title, tuning: mech.tuning, sound: mech.sound, mech: mech)
+    }
+
+    init(_ feel: KeyHapticSavedFeel) {
+        self.init(name: feel.name, tuning: feel.tuning, sound: feel.keySound, mineID: feel.id)
     }
 }

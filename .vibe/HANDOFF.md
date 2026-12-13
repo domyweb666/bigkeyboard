@@ -17,6 +17,14 @@
 - 71bc98f 觸覺實驗室方向 C 五題＋我的軸（最多 10 把）＋進階細調收進 ⋯（BN，段尾有代決）
 - 0955a12 審查：離開實驗室把 App 震動換回存著的
 
+## ✅ 12/13 晚上第三批（多米看完 113 後，沒編譯過、沒打包）
+- 774c3ae 選擇機械軸照改版稿 A3（軸顏色方塊＋「震動＋聲音」、我的軸一直在、虛線「自己調一把」）
+- 同一個 commit：再細調換成改版稿 B 的行程圖頁（App/KeyStrokeTuneView.swift 等五個新檔），起點是自己取名的軸；長按我的軸多「細調」；原本整頁進階細調收進細調頁 ⋯
+- 同一個 commit：按鍵聲音量上限 -6 dB → 0 dB，疊聲最多只壓一半
+- BK15 前大後小：多米在 113 錄影沒再重現，先當作好了
+- 測試清單 BO（含代決）。設計稿原檔在 artifact 009427ba-db22-4cf8-b266-bee77140dfec（project/A3-Picker、B1-Stroke、B2-Pre）
+- 有派審查子代理，看 git log 有沒有「[修正] 審查：」
+
 ## 📦 打包
 - 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。下一個 build 114
 

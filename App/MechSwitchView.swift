@@ -92,9 +92,9 @@ struct MechSwitchView: View {
             Button("取消", role: .cancel) {}
         }
         .navigationDestination(isPresented: tuningShown) {
-            if let tuning {
-                KeyStrokeTuneView(start: KeyTuneStart(tuning)) {
-                    self.tuning = nil
+            if let feel = tuning {
+                KeyStrokeTuneView(start: KeyTuneStart(feel)) {
+                    tuning = nil
                 }
             }
         }
