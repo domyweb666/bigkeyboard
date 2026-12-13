@@ -11,7 +11,7 @@
 - 使用說明（GuideView）已經跟上機械軸、觸覺實驗室
 
 ## 等多米決定（先做完上面，這幾件才能送）
-1. **合進 main**：多米 12/13 說合。本機 main 已快轉到 revamp 的 0857716（之後的文件 commit 再快轉一次），**還沒推**。origin/main 停在 eea1431（1.0 的 2.1(b) 修正），推上去也是快轉。注意：push main 會觸發 testflight.yml 打出 116，要讓最後一個 commit 帶 [skip ci]。asc-release 工作流程從哪個分支跑，就讀那個分支的送審稿，所以送審稿 commit 要先推上去
+1. **合進 main**：多米 12/13 說合。本機 main 已快轉到 revamp 的 0857716（之後的文件 commit 再快轉一次），12/13 多米說推，main 和 revamp 都推到 df2dc44（帶 [skip ci]，沒觸發打包）。之後 asc-release 從 main 跑就好。注意：push main 會觸發 testflight.yml 打出 116，要讓最後一個 commit 帶 [skip ci]。asc-release 工作流程從哪個分支跑，就讀那個分支的送審稿，所以送審稿 commit 要先推上去
 2. **21 題逐項確認**（送審稿第四節）：一題一項回有／沒有／沒測，沒回「有」的那段中英一起刪。第 19～21 題是上架經驗要求的完全取用關、飛航、iPad
 3. **截圖**：9 張裡 4 張過時。#3（空白鍵畫面寫「選字」，BK11 之後先定一聲模式一直寫「一聲」）、#4（舊設定頁）、#6（舊字典鍵帽樣式）、#8（舊主題頁）。#1 的 icon 不用重拍：make_screenshots.py 讀 AppIcon，重跑就是新 icon（預覽在 scratchpad，紅色 icon 配深綠底要多米看順不順眼）。建議多米用 115 重拍 5.PNG、4.PNG、6.PNG、8.PNG，#3 字卡跟著改。截圖只能在送審前換，上架後要等下一版。換的話 asc_screenshots.py 的 VERSION 還是 "1.1"，要改 1.3.2
 4. **描述兩句**：【選字】「小字會寫一聲或選字」跟 BK11 不符；【隱私】沒寫震動、按鍵聲也要開完全取用。asc_release.py 一次最多改 4 行
