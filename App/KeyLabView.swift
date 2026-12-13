@@ -5,8 +5,9 @@ import UIKit
 /// 2026-12-13 多米選了改版設計稿「方向 C：二選一配一把軸」：一題一題給 A、B 兩組（震動＋按鍵聲），
 /// 各按幾下比較、挑喜歡的，五題配出一把軸（題目和每題調哪些參數在 KeyLabQuiz）。
 /// 配好了看最接近哪一種現成的軸，可以取名存成「我的軸」、直接用，或進進階細調再拉（KeyLabResultView）。
-/// 原本的十幾條滑桿、系統輕點、推薦和配按鍵聲的起點收進「進階細調」（KeyHapticConsoleView），
-/// 從右上 ⋯ 或配好了那頁進去；「複製這組參數」「回到預設」也收進 ⋯
+/// 「再細調」「進階細調」進改版稿 B 的行程圖那頁（KeyStrokeTuneView）：配好了那頁進去，起點是剛取名的那一把；
+/// 右上 ⋯ 進去，起點是鍵盤現在用的那一把。原本一整頁滑桿（KeyHapticConsoleView）收在那頁的 ⋯「全部參數」。
+/// 「複製這組參數」「回到預設」也收進 ⋯
 struct KeyLabView: View {
     @State private var quiz = KeyLabQuiz()
     /// 正在答哪一題；nil 是五題都答完，看配好了
@@ -15,6 +16,8 @@ struct KeyLabView: View {
     /// 配好了那頁打的名字（回去重選一題再回來，打過的還在）
     @State private var name = ""
     @State private var showAdvanced = false
+    /// 進細調那頁時從哪一把開始
+    @State private var tuneStart = KeyTuneStart.current
     @State private var copied = false
     @Environment(\.dismiss) private var dismiss
 
@@ -39,6 +42,14 @@ struct KeyLabView: View {
                     question = .weight
                 } refine: {
                     KeyHapticSavedFeel.use(tuning: quiz.resultTuning, sound: quiz.resultSound)
+                    let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let title = typed.isEmpty ? KeyHapticSavedFeel.nextName(in: KeyHapticSavedFeel.load()) : typed
+                    tuneStart = KeyTuneStart(
+                        name: title,
+                        tuning: quiz.resultTuning,
+                        sound: quiz.resultSound,
+                        newName: title
+                    )
                     showAdvanced = true
                 } done: {
                     dismiss()
@@ -55,7 +66,9 @@ struct KeyLabView: View {
             }
         }
         .navigationDestination(isPresented: $showAdvanced) {
-            KeyHapticConsoleView()
+            KeyStrokeTuneView(start: tuneStart) {
+                dismiss()
+            }
         }
         .onAppear {
             player.warmUp()
@@ -79,6 +92,7 @@ struct KeyLabView: View {
     private var moreMenu: some View {
         Menu {
             Button("進階細調", systemImage: "slider.horizontal.3") {
+                tuneStart = .current
                 showAdvanced = true
             }
             KeyLabMenuActions(copied: $copied, resetTitle: "回到預設（\(MechSwitch.standard.title)）") {

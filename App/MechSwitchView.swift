@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// 設定頁「選擇機械軸」點進來：七種軸兩欄卡片＋「關閉」，選了就先震、先響一次給人聽；
-/// 有我的軸的話排在下面（觸覺實驗室配好存起來的，長按改名、刪除）；
-/// 再來是按鍵聲音量（選「關閉」時不放），最下面是觸覺實驗室。
+/// 下面是我的軸（觸覺實驗室配好存起來的，長按改名、刪除），最後一格「自己調一把」進觸覺實驗室；
+/// 最下面一塊是觸覺實驗室、按鍵聲大小（選「關閉」時不放）。
+/// 2026-12-13 晚上多米：要照改版稿 A3，不是一張卡一句說明。卡上改成軸的顏色方塊＋「震動＋聲音名」，
+/// 拿掉最上面那段說明（點一下就換、會先震一下響一下，點了就知道）。
 /// 2026-12-13 多米：震動手感和聲音直接綁定，讓人選機械軸就好；選項除了七種軸，還有「關閉」和「觸覺實驗室」。
 /// 2026-12-13 多米選了改版稿 A3：選擇機械軸多了「我的軸」。
 /// 寫進 App Group 的是按鍵震動開關、震動參數、按鍵聲三樣（MechSwitch.apply），鍵盤照舊讀這三樣，開著的話馬上換
@@ -18,6 +20,8 @@ struct MechSwitchView: View {
     /// 正在改名的那一把
     @State private var renaming: KeyHapticSavedFeel?
     @State private var draftName = ""
+    /// 長按我的軸選「細調」：進行程圖那頁，起點是這一把
+    @State private var tuning: KeyHapticSavedFeel?
     /// 現在的按鍵聲（音量條要不要放看它）；從觸覺實驗室回來時重讀
     @State private var sound = KeySoundStyle.saved
     @AppStorage(KeySoundVolume.storageKey, store: SpaceKeySetting.defaults)
@@ -30,29 +34,28 @@ struct MechSwitchView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Gap.s6) {
-                Text("每一種軸有自己的震動和按鍵聲。點一下就換，會先震一下、響一下給你聽。")
-                    .font(Typo.footnote.font)
-                    .foregroundStyle(Ink.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, Gap.s4)
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: Self.cardMinWidth), spacing: Gap.s3, alignment: .top)],
                     spacing: Gap.s3
                 ) {
                     ForEach(MechSwitch.allCases) { mech in
-                        MechSwitchCard(title: mech.title, detail: mech.detail, selected: choice == .mech(mech)) {
+                        MechSwitchCard(
+                            stem: MechSwitchStem(mech),
+                            title: mech.title,
+                            detail: "震動＋\(mech.sound.shortTitle)",
+                            selected: choice == .mech(mech)
+                        ) {
                             choose(mech)
                         }
+                        .accessibilityHint(mech.detail)
                     }
-                    MechSwitchCard(title: "關閉", detail: "不震動，也沒有按鍵聲", selected: choice == .off) {
+                    MechSwitchCard(stem: .off, title: "關閉", detail: "不震、不出聲", selected: choice == .off) {
                         MechSwitch.turnOff()
                         choice = .off
                         sound = .off
                     }
                 }
-                if !mine.isEmpty {
-                    mineSection
-                }
+                mineSection
                 if choice == .custom {
                     Text(Self.customNote)
                         .font(Typo.footnote.font)
@@ -61,16 +64,16 @@ struct MechSwitchView: View {
                         .padding(.horizontal, Gap.s4)
                 }
                 DomySection {
-                    if let sound = currentSound {
-                        KeySoundVolumeRow(volume: $keySoundVolume, style: sound)
-                        DomyDivider()
-                    }
                     NavigationLink {
                         KeyLabView()
                     } label: {
                         VeggieRow(icon: "slider.horizontal.3", title: "觸覺實驗室", accessory: .push)
                     }
                     .buttonStyle(.plain)
+                    if let sound = currentSound {
+                        DomyDivider()
+                        KeySoundVolumeRow(volume: $keySoundVolume, style: sound)
+                    }
                 }
             }
             .padding(.horizontal, Metric.screenMargin)
@@ -87,6 +90,13 @@ struct MechSwitchView: View {
                 rename(feel)
             }
             Button("取消", role: .cancel) {}
+        }
+        .navigationDestination(isPresented: tuningShown) {
+            if let tuning {
+                KeyStrokeTuneView(start: KeyTuneStart(tuning)) {
+                    self.tuning = nil
+                }
+            }
         }
         .onAppear {
             // 從觸覺實驗室回來：存了我的軸就選那一把，在進階細調拉過就變成自訂
@@ -110,7 +120,7 @@ struct MechSwitchView: View {
         choice == .off || sound.pack == nil ? nil : sound
     }
 
-    /// 我的軸：小標、兩欄卡片（跟七種軸同一種卡），長按改名、刪除
+    /// 我的軸：小標、兩欄卡片（跟七種軸同一種卡），長按改名、刪除；最後一格虛線「自己調一把」進觸覺實驗室
     private var mineSection: some View {
         VStack(alignment: .leading, spacing: Gap.s2) {
             Text("我的軸")
@@ -123,10 +133,18 @@ struct MechSwitchView: View {
                 spacing: Gap.s3
             ) {
                 ForEach(mine) { feel in
-                    MechSwitchCard(title: feel.name, detail: mineDetail(feel), selected: choice.mineID == feel.id) {
+                    MechSwitchCard(
+                        stem: .mine,
+                        title: feel.name,
+                        detail: mineDetail(feel),
+                        selected: choice.mineID == feel.id
+                    ) {
                         choose(feel)
                     }
                     .contextMenu {
+                        Button("細調", systemImage: "slider.horizontal.3") {
+                            tuning = feel
+                        }
                         Button("重新命名", systemImage: "pencil") {
                             draftName = feel.name
                             renaming = feel
@@ -136,18 +154,37 @@ struct MechSwitchView: View {
                         }
                     }
                 }
+                NavigationLink {
+                    KeyLabView()
+                } label: {
+                    MakeOwnCard()
+                }
+                .buttonStyle(.plain)
             }
-            Text("長按可以改名、刪除。最多 \(KeyHapticSavedFeel.limit) 把。")
-                .font(Typo.footnote.font)
-                .foregroundStyle(Ink.textSecondary)
-                .padding(.horizontal, Gap.s4)
+            if !mine.isEmpty {
+                Text("長按可以細調、改名、刪除。最多 \(KeyHapticSavedFeel.limit) 把。")
+                    .font(Typo.footnote.font)
+                    .foregroundStyle(Ink.textSecondary)
+                    .padding(.horizontal, Gap.s4)
+            }
         }
     }
 
-    /// 我的軸卡上那一行：最接近哪一種軸、按鍵聲
+    /// 我的軸卡上那一行：最接近哪一種軸・按鍵聲（設計稿寫「紅軸改的」，但沒存從哪一軸改的，寫「接近」才不會騙人）
     private func mineDetail(_ feel: KeyHapticSavedFeel) -> String {
         let mech = MechSwitch.nearest(to: feel.tuning, sound: feel.keySound)
-        return "接近\(mech.title)・聲音\(feel.keySound.shortTitle)"
+        return "接近\(mech.title)・\(feel.keySound.shortTitle)"
+    }
+
+    private var tuningShown: Binding<Bool> {
+        Binding(
+            get: { tuning != nil },
+            set: { shown in
+                if !shown {
+                    tuning = nil
+                }
+            }
+        )
     }
 
     private var renamingShown: Binding<Bool> {
@@ -201,8 +238,9 @@ struct MechSwitchView: View {
     }
 }
 
-/// 一張軸的卡：名字、一句手感。選中那張產品色框＋右上打勾（跟設定頁空白鍵的選項卡一樣）
+/// 一張軸的卡：軸的顏色方塊、名字、震動＋聲音。選中那張產品色框＋右上打勾（跟設定頁空白鍵的選項卡一樣）
 private struct MechSwitchCard: View {
+    let stem: MechSwitchStem
     let title: String
     let detail: String
     let selected: Bool
@@ -211,11 +249,11 @@ private struct MechSwitchCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: Gap.s1) {
+                stem
+                    .padding(.bottom, Gap.s1)
                 Text(title)
                     .font(Typo.headline.font)
                     .foregroundStyle(Ink.textPrimary)
-                    // 右上角留給打勾圓
-                    .padding(.trailing, Gap.s6 + Gap.s1)
                 Text(detail)
                     .font(Typo.footnote.font)
                     .foregroundStyle(Ink.textSecondary)
@@ -245,5 +283,26 @@ private struct MechSwitchCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// 我的軸最後一格：虛線框、＋、「自己調一把」，點了進觸覺實驗室配一把
+private struct MakeOwnCard: View {
+    var body: some View {
+        VStack(spacing: Gap.s1) {
+            Image(systemName: "plus")
+                .font(.title3.weight(.semibold))
+                .accessibilityHidden(true)
+            Text("自己調一把")
+                .font(Typo.headline.font)
+        }
+        .foregroundStyle(Brand.theme.accent)
+        .padding(Gap.s3)
+        .frame(maxWidth: .infinity, minHeight: Metric.button * 2)
+        .overlay {
+            RoundedRectangle(cornerRadius: Corner.lg)
+                .strokeBorder(Brand.theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+        }
+        .contentShape(RoundedRectangle(cornerRadius: Corner.lg))
     }
 }

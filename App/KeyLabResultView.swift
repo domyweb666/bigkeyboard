@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 觸覺實驗室五題答完：「配好了」。最上面試打區照配好的震、照配好的聲音響（放在捲動區外面，第一下才不會慢）；
 /// 底下取名字、最接近哪一種軸、五題各選了什麼（點一項回去重選），
-/// 再來是存成我的軸並換上、直接用不存、再細調（換上之後進進階細調）、重新配
+/// 再來是存成我的軸並換上、直接用不存、再細調（換上之後進行程圖那頁，起點是這裡取的名字）、重新配
 struct KeyLabResultView: View {
     let quiz: KeyLabQuiz
     /// 試打區用的按鍵聲播放器（觸覺實驗室已經照配好的聲音讀好）
@@ -12,7 +12,7 @@ struct KeyLabResultView: View {
     /// 點「你選的」其中一項：回去重選那一題
     let redo: (KeyLabQuiz.Question) -> Void
     let restart: () -> Void
-    /// 換上之後進進階細調
+    /// 換上之後進行程圖那頁細調
     let refine: () -> Void
     /// 存好或換上了：回選擇機械軸
     let done: () -> Void
