@@ -183,10 +183,9 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         OpenTiming.appearBegan(enabled: hasFullAccess)
-        // 先跟 App Group 對一次，底下讀的設定才是 App 剛改的。
-        // 2026-12-13 多米錄影（ScreenRecording 17-43-18）：在 App 把按鍵聲音量從最右邊拉到中間，回去打字，
-        // 頭 4 下還是舊的大音量（峰值大 17 dB），半秒後收到「設定改了」的通知、onExternalChange 先 synchronize 再讀，才變對。
-        // 「一開始大聲、後面正常」就是這個：鍵盤這個行程留著舊的值，叫出來時直接讀到舊的
+        // 先跟 App Group 對一次，底下讀的設定才是 App 剛改的（onExternalChange 也是先 synchronize 再讀）。
+        // 2026-12-13 為「前 4 下特別大聲」加的，後來 1.3.2 (114) 的叫出紀錄證明那不是讀到舊值，
+        // 真正的原因在 KeySoundPlayer.start（新聲道第一次播是滿格）；這行留著，便宜又保險
         SpaceKeySetting.defaults?.synchronize()
         applyHeight()
         engine?.clear()

@@ -98,12 +98,19 @@ final class KeySoundPlayer {
     private static let trimEnd = 0.08
     /// 聲音從送出到喇叭的緩衝（秒）：越短越跟手。系統不一定照給，給多少用多少
     private static let ioBufferSeconds = 0.005
+    /// 開好播放器後每個聲道先播多長的靜音（秒），見 start
+    private static let primeSeconds = 0.01
     /// 兩次按下隔多久以上（秒），輸出端的時間一格都沒走才算卡住。
     /// 播放器在跑時每 5～20 毫秒就走一段
     private static let stallGap = 0.25
 
-    /// 設定頁的「按鍵聲音量」，乘在每一聲上（主執行緒用）。叫出鍵盤、試聽前由呼叫的人設好
-    var gain = KeySoundVolume.defaultGain
+    /// 設定頁的「按鍵聲音量」，乘在每一聲上（主執行緒用）。叫出鍵盤、試聽前由呼叫的人設好。
+    /// 鍵盤開著時在 App 拉了滑桿：已經開好的聲道也先換成新的音量（理由見 start）
+    var gain = KeySoundVolume.defaultGain {
+        didSet {
+            playable?.voices.forEach { $0.volume = gain }
+        }
+    }
 
     // 主執行緒用的。playable 有東西時背景一定沒在動播放器，主執行緒才可以碰它
     private var playable: Playable?
@@ -325,7 +332,7 @@ final class KeySoundPlayer {
             stats?.rebuilt += 1
         }
         sounding = [Sounding?](repeating: nil, count: Self.voiceCount)
-        let (turn, pack, bundle) = (turn, wantedPack, wantedBundle)
+        let (turn, pack, bundle, gain) = (turn, wantedPack, wantedBundle, gain)
         queue.async {
             if rebuild {
                 self.teardown()
@@ -339,7 +346,7 @@ final class KeySoundPlayer {
                 }
             }
             let read = CACurrentMediaTime()
-            let ready = self.start() ? Playable(voices: self.voices, sounds: self.sounds) : nil
+            let ready = self.start(gain: gain) ? Playable(voices: self.voices, sounds: self.sounds) : nil
             let started = CACurrentMediaTime()
             let state = KeySoundStats.snapshot()
             DispatchQueue.main.async {
@@ -465,8 +472,16 @@ final class KeySoundPlayer {
         return peaks
     }
 
-    /// 有音檔才開，回傳開著沒有。播放器第一次開時建好、接上混音器，之後重開只要再按播放
-    private func start() -> Bool {
+    /// 有音檔才開，回傳開著沒有。播放器第一次開時建好、接上混音器，之後重開只要再按播放。
+    ///
+    /// 2026-12-13 多米 1.3.2 (114) 真機：每次叫出鍵盤，前 4 下特別大聲，後面正常；
+    /// 叫出紀錄裡這 4 下播放器給的音量跟後面一樣（-32 dB 上下），媒體音量也沒變。
+    /// 前 4 下剛好是 8 個聲道各用第一次（一下用兩個：按下、彈回），12-09 起每次叫出又都換新的聲道。
+    /// 新聲道的音量預設是滿格（0 dB），每一聲播之前才壓下去，第一次播時那個壓音量沒來得及生效
+    /// （或從滿格滑下來），撞擊那一下就是滿格，大 25～33 dB。所以這裡：
+    /// 1. 建好就先把每個聲道的音量設成現在的 gain，之後每一聲只差隨機的 1.5 dB 內；
+    /// 2. 開好之後每個聲道先播一小段靜音，把「第一次」用掉，不留給使用者的第一下
+    private func start(gain: Float) -> Bool {
         guard let format, !sounds.isEmpty else { return false }
         guard !engine.isRunning else { return true }
         let session = AVAudioSession.sharedInstance()
@@ -480,16 +495,37 @@ final class KeySoundPlayer {
                 voices.append(voice)
             }
         }
+        for voice in voices {
+            voice.volume = gain
+        }
         do {
             try session.setActive(true)
             try engine.start()
         } catch {
             return false
         }
+        let silence = Self.silence(format)
         for voice in voices {
+            if let silence {
+                voice.scheduleBuffer(silence, at: nil, options: .interrupts)
+            }
             voice.play()
         }
         return true
+    }
+
+    /// 一小段靜音（primeSeconds），start 用來把每個聲道的第一次播放用掉
+    private static func silence(_ format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        let frames = AVAudioFrameCount(format.sampleRate * primeSeconds)
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return nil }
+        buffer.frameLength = frames
+        for channel in 0 ..< Int(format.channelCount) {
+            guard let samples = buffer.floatChannelData?[channel] else { continue }
+            for i in 0 ..< Int(frames) {
+                samples[i] = 0
+            }
+        }
+        return buffer
     }
 
     private static func pool(for fileName: String) -> Pool {
