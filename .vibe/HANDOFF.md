@@ -26,7 +26,7 @@
 - 有派審查子代理，看 git log 有沒有「[修正] 審查：」
 
 ## 📦 打包
-- 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。下一個 build 114
+- 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。12/13 晚上 1.3.2 (114) 上傳 TestFlight（run 49095152117，含 BO 與前大後小修正），真機沒驗 BO。下一個 build 115
 
 ## ⏭️ 下一步
 - 多米說打包才打：`gh workflow run testflight.yml --ref feat-20261212-doujian-revamp`（會上傳 TestFlight；下一個 build 號看 run_number，上一個是 110）。GitHub arm64 機器排不到就照記憶改 macos-15-intel
