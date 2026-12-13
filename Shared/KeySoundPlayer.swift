@@ -25,7 +25,7 @@ import Foundation
 /// （.vibe/手感對照-2026-12-09/豆鍵對嗒奇-影片分析.md；那段是已經拿掉的「復古」）。改了四件事：
 /// 1. 總音量預設 -12 dB（KeySoundVolume），設定頁可以拉。
 /// 2. 疊在一起不超過滿刻度：每一聲開播前，先算其他還在響的那幾聲現在最大可能多大聲，
-///    這一聲只拿剩下的空間（allowedVolume(for:wanted:replacing:at:)），最多只讓到一半（minShare）。
+///    這一聲只拿剩下的空間（allowedVolume(for:wanted:replacing:at:)）。
 /// 3. 機械鍵盤八套讀檔時把 40 毫秒後的低頻尾巴淡掉，80 毫秒截掉（trim）。
 /// 4. 彈回聲再小 4 dB（releaseGain）。
 final class KeySoundPlayer {
@@ -89,9 +89,6 @@ final class KeySoundPlayer {
     /// 幾聲疊在一起時，加起來的峰值最多到這裡（-1 dBFS）。不抓滿刻度：
     /// 音檔是 44.1 kHz，手機喇叭多半是 48 kHz，混音器換取樣率時尖峰會比取樣點高一點點
     private static let ceiling: Float = 0.89
-    /// 疊在一起要讓的時候，最多只壓到想要的這麼多（一半，-6 dB）：寧可偶爾一點破音，也不要有鍵整聲不見。
-    /// 2026-12-13 按鍵聲音量上限從 -6 dB 開回 0 dB，大聲時壓得到的機會變多，加這個下限
-    private static let minShare: Float = 0.5
     /// 算「還剩多大聲」時一格多長（秒）
     private static let tailBlock = 0.005
     /// 排進去到真的被混音，最多晚這麼久（秒）。比 ioBufferSeconds 大很多：系統不一定照給
@@ -313,7 +310,7 @@ final class KeySoundPlayer {
             others += playing?.peak(at: now) ?? 0
         }
         guard let loudest = sound.tail.first, loudest > 0 else { return wanted }
-        return min(wanted, max(wanted * Self.minShare, (Self.ceiling - others) / loudest))
+        return min(wanted, max(0, Self.ceiling - others) / loudest)
     }
 
     /// 背景讀音檔、開播放器，好了才交給主執行緒用
