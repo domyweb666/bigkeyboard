@@ -21,12 +21,12 @@
 - 774c3ae 選擇機械軸照改版稿 A3（軸顏色方塊＋「震動＋聲音」、我的軸一直在、虛線「自己調一把」）
 - 同一個 commit：再細調換成改版稿 B 的行程圖頁（App/KeyStrokeTuneView.swift 等五個新檔），起點是自己取名的軸；長按我的軸多「細調」；原本整頁進階細調收進細調頁 ⋯
 - 按鍵聲音量上限曾開到 0 dB，多米說 -6 dB 可以，已退回
-- 前 4 下特別大聲：114 沒修好。114 叫出紀錄證明播放器給的音量前後一樣（不是讀到舊值）。新判斷：8 個聲道各自第一次播是滿格（新聲道預設 0 dB，每次叫出又換新聲道），前 4 下剛好用完 8 個。KeySoundPlayer.start 建好先設音量、每聲道先播 10 毫秒靜音。沒編譯、沒打包，測試清單 BO13
+- 前 4 下特別大聲：114 沒修好。114 叫出紀錄證明播放器給的音量前後一樣（不是讀到舊值）。新判斷：8 個聲道各自第一次播是滿格（新聲道預設 0 dB，每次叫出又換新聲道），前 4 下剛好用完 8 個。KeySoundPlayer.start 建好先設音量、每聲道先播 10 毫秒靜音。1.3.2 (115) 12/13 上傳 TestFlight（run 49110283635），真機沒驗，測試清單 BO13。多米 12/13 錄影 鍵盤收合切換大聲.mp4 量到每次叫出頭幾聲是滿格（0～+3 dBFS）、之後 -24 dB，吻合
 - 測試清單 BO（含代決）。設計稿原檔在 artifact 009427ba-db22-4cf8-b266-bee77140dfec（project/A3-Picker、B1-Stroke、B2-Pre）
 - 有派審查子代理，看 git log 有沒有「[修正] 審查：」
 
 ## 📦 打包
-- 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。12/13 晚上 1.3.2 (114) 上傳 TestFlight（run 49095152117，含 BO 與前大後小修正），真機沒驗 BO。下一個 build 115
+- 新 icon（61fbc56）cherry-pick 進來成 da0bb59。1.3.2 (113) 12/13 上傳 TestFlight（run 49039027436）；111 卡 swiftformat redundantType、112 卡 GuideView switchDetail 重複宣告，都修了。真機沒驗：BK～BN。12/13 晚上 1.3.2 (114) 上傳 TestFlight（run 49095152117，含 BO 與前大後小修正），真機沒驗 BO。下一個 build 116
 
 ## ⏭️ 下一步
 - 多米說打包才打：`gh workflow run testflight.yml --ref feat-20261212-doujian-revamp`（會上傳 TestFlight；下一個 build 號看 run_number，上一個是 110）。GitHub arm64 機器排不到就照記憶改 macos-15-intel
